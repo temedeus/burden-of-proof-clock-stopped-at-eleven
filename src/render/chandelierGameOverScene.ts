@@ -8,6 +8,7 @@ import { spriteLoader } from "../assets/SpriteLoader";
 import { HUMANOID_NATIVE_H, HUMANOID_NATIVE_W } from "../assets/procedural/characterAnimation";
 import { drawChandelierWreck } from "../assets/procedural/ballroom";
 import { drawBloodPool } from "./gameOverScene";
+import { clamp01, easeOutQuad } from "../util/easing";
 
 /** Chandelier sprite (native px): where the chain snaps, and the pendant's lowest row. */
 const SPRITE_W = 48;
@@ -29,9 +30,6 @@ export const CHANDELIER_GAME_OVER_HEADING_AT = 2.2;
 
 const CRYSTAL = ["#f4fbff", "#c8e4f0", "#9ccbe0", "#ffffff"];
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (v: number) => 1 - (1 - v) * (1 - v);
-
 /** Deterministic 0..1 per index, so particles don't flicker between frames. */
 function hash(i: number): number {
     const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -44,7 +42,7 @@ function drawDust(ctx: CanvasRenderingContext2D, cx: number, y: number, s: numbe
     const fade = 1 - t / 1.4;
     for (let i = 0; i < 14; i++) {
         const dir = i % 2 ? 1 : -1;
-        const reach = (20 + hash(i) * 26) * s * easeOut(clamp01(t / 0.9));
+        const reach = (20 + hash(i) * 26) * s * easeOutQuad(t / 0.9);
         const size = Math.round((2 + hash(i + 40) * 3 + t * 4) * (s / 1.5));
         const px = cx + dir * reach;
         const py = y - (hash(i + 80) * 8 + t * 10) * s;
@@ -111,7 +109,7 @@ export function drawChandelierGameOverScene(
     const landed = crashT >= 0;
 
     // --- Detective: struck on the head, knocked back and flat ---
-    const topple = easeOut(clamp01((t - HEAD_HIT_AT) / TOPPLE_TIME));
+    const topple = easeOutQuad((t - HEAD_HIT_AT) / TOPPLE_TIME);
     const feetX = cx + topple * ph * 0.35;
     drawBloodPool(ctx, cx - ph * 0.45, groundY - s, s, clamp01((crashT - 0.5) / 1.8) * 0.8);
     ctx.save();

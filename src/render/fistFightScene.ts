@@ -26,6 +26,8 @@ import {
     type Fighter,
     type FistFight
 } from "../systems/FistFight";
+import { clamp01, easeOutQuad } from "../util/easing";
+import { SERIF, SMALL_CAPS } from "./menuChrome";
 
 /** Where the brawl happens — picks the backdrop. */
 export type FistFightSetting = "tunnel" | "dining";
@@ -38,11 +40,6 @@ export interface FistFightCast {
     fireLit?: boolean;
 }
 
-const FONT_SC = "\"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif";
-const FONT = "\"IM Fell English\", \"Libre Baskerville\", serif";
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (v: number) => 1 - (1 - v) * (1 - v);
 
 function murdererStyle(sprite: string): HumanoidStyle {
     // The hooded disguise has no fighting frames — he fights unmasked
@@ -231,7 +228,7 @@ function drawFighterBars(
     time: number
 ): void {
     const h = 14;
-    ctx.font = `bold 18px ${FONT_SC}`;
+    ctx.font = `bold 18px ${SMALL_CAPS}`;
     ctx.textAlign = alignRight ? "right" : "left";
     ctx.fillStyle = "#e8e0d5";
     ctx.fillText(label, alignRight ? x + w : x, y - 8);
@@ -256,7 +253,7 @@ function drawFighterBars(
     const sy = y + h + 5;
     const flash = fighter.winded && Math.floor(time * 6) % 2 === 0;
     fill(sy, 9, fighter.stamina, fighter.winded ? (flash ? "#c83828" : "#7a2418") : "#d8a838");
-    ctx.font = `13px ${FONT}`;
+    ctx.font = `13px ${SERIF}`;
     ctx.fillStyle = fighter.winded ? "#e86050" : "rgba(232, 224, 213, 0.7)";
     ctx.fillText(fighter.winded ? "Winded!" : "Stamina", alignRight ? x + w : x, sy + 24);
     ctx.textAlign = "left";
@@ -354,7 +351,7 @@ function drawSlowMoFrame(ctx: CanvasRenderingContext2D, fight: FistFight): void 
     }
     // Bars in during the slow motion, back out as time catches up
     const r = fight.outroRealTime;
-    const inT = easeOut(clamp01(r / 0.25));
+    const inT = easeOutQuad(r / 0.25);
     const outT = clamp01((r - KO_SLOWMO_SECONDS) / 0.35);
     const bar = Math.round(H * 0.08 * inT * (1 - outT));
     if (bar > 0) {
@@ -369,7 +366,7 @@ function drawSlowMoFrame(ctx: CanvasRenderingContext2D, fight: FistFight): void 
 
 /** Big "!" in the telegraph colours, as drawn over Ytte's head. */
 function drawBang(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number): void {
-    ctx.font = `bold ${size}px ${FONT_SC}`;
+    ctx.font = `bold ${size}px ${SMALL_CAPS}`;
     ctx.textAlign = "center";
     ctx.fillStyle = color;
     ctx.fillText("!", x, y);
@@ -393,7 +390,7 @@ function drawTutorialCard(ctx: CanvasRenderingContext2D, fight: FistFight, time:
     ctx.strokeRect(x, y, cw, ch);
 
     ctx.textAlign = "center";
-    ctx.font = `bold 28px ${FONT_SC}`;
+    ctx.font = `bold 28px ${SMALL_CAPS}`;
     ctx.fillStyle = "#e8c860";
     ctx.fillText("Bare-knuckle brawl", W / 2, y + 44);
 
@@ -412,21 +409,21 @@ function drawTutorialCard(ctx: CanvasRenderingContext2D, fight: FistFight, time:
         const pulse = i === 1 ? 1 + Math.round(Math.sin(time * 12)) * 0.08 : 1;
         drawBang(ctx, x + 56, ry + 18, row.color, Math.round(52 * pulse));
         ctx.textAlign = "left";
-        ctx.font = `bold 21px ${FONT_SC}`;
+        ctx.font = `bold 21px ${SMALL_CAPS}`;
         ctx.fillStyle = row.color;
         ctx.fillText(row.head, x + 100, ry);
-        ctx.font = `17px ${FONT}`;
+        ctx.font = `17px ${SERIF}`;
         ctx.fillStyle = "#e8e0d5";
         ctx.fillText(row.body, x + 100, ry + 24);
     });
 
     ctx.textAlign = "center";
-    ctx.font = `15px ${FONT}`;
+    ctx.font = `15px ${SERIF}`;
     ctx.fillStyle = "rgba(232, 224, 213, 0.7)";
     ctx.fillText("Punches cost stamina — swing into his guard and he'll hit back.", W / 2, y + ch - 62);
 
     const ready = fight.tutorialTime >= FIGHT_TUTORIAL_LOCK_SECONDS;
-    ctx.font = `bold 20px ${FONT_SC}`;
+    ctx.font = `bold 20px ${SMALL_CAPS}`;
     ctx.fillStyle = ready ? `rgba(232, 200, 96, ${0.7 + Math.sin(time * 5) * 0.3})` : "rgba(232, 200, 96, 0.3)";
     ctx.fillText(touchControls ? "Tap Interact to fight" : "Press E to fight", W / 2, y + ch - 26);
     ctx.textAlign = "left";
@@ -449,7 +446,7 @@ export function drawFistFightScene(
 
     const ev = fight.lastEvent;
     const since = fight.sinceEvent;
-    const outro = easeOut(clamp01(fight.outroTime / (FIGHT_OUTRO_SECONDS * 0.4)));
+    const outro = easeOutQuad(fight.outroTime / (FIGHT_OUTRO_SECONDS * 0.4));
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -471,7 +468,7 @@ export function drawFistFightScene(
         pdy = -outro * 8 * s;
     } else if (ev === "hit_player" && since < 0.35) {
         playerPose = "idle";
-        pdx = -easeOut(1 - since / 0.35) * 4 * s;
+        pdx = -easeOutQuad(1 - since / 0.35) * 4 * s;
         ptilt = -0.12 * (1 - since / 0.35);
     } else if (fight.ducked && fight.phase !== "guard" && since < 0.4) {
         // Slipped under the swing: low lunge into the counter
@@ -516,7 +513,7 @@ export function drawFistFightScene(
         ydy = -outro * 8 * s;
     } else if (ev === "hit_ytte" && since < 0.3) {
         yttePose = "idle";
-        ydx = easeOut(1 - since / 0.3) * 4 * s;
+        ydx = easeOutQuad(1 - since / 0.3) * 4 * s;
         ytilt = 0.14 * (1 - since / 0.3);
     } else if (fight.phase === "windup") {
         yttePose = "fight_windup";
@@ -553,7 +550,7 @@ export function drawFistFightScene(
     if (fight.result === "ongoing" && fight.phase === "windup") {
         const bright = fight.duckWindowOpen;
         const pulse = bright ? 1 + Math.round(Math.sin(time * 40)) * 0.15 : 1;
-        ctx.font = `bold ${Math.round(14 * s * pulse)}px ${FONT_SC}`;
+        ctx.font = `bold ${Math.round(14 * s * pulse)}px ${SMALL_CAPS}`;
         ctx.textAlign = "center";
         ctx.fillStyle = bright ? "#ffe060" : "#a03028";
         ctx.fillText("!", ytteFeetX, groundY - h + 2 * s);
@@ -580,14 +577,14 @@ export function drawFistFightScene(
 
     ctx.textAlign = "center";
     if (fight.result === "won") {
-        ctx.font = `bold 40px ${FONT_SC}`;
+        ctx.font = `bold 40px ${SMALL_CAPS}`;
         ctx.fillStyle = `rgba(232, 200, 96, ${clamp01(fight.outroTime / 0.4)})`;
         ctx.fillText("Knocked out!", cx, H * 0.2);
     }
     if (fight.tutorial) {
         drawTutorialCard(ctx, fight, time, touchControls);
     } else if (fight.result === "ongoing") {
-        ctx.font = `bold 30px ${FONT_SC}`;
+        ctx.font = `bold 30px ${SMALL_CAPS}`;
         // Outlined so it reads over the dining room's mirror and plaster
         ctx.lineJoin = "round";
         ctx.lineWidth = 5;
@@ -595,7 +592,7 @@ export function drawFistFightScene(
         ctx.strokeText("Put 'em up!", cx, 56);
         ctx.fillStyle = "#e8e0d5";
         ctx.fillText("Put 'em up!", cx, 56);
-        ctx.font = `17px ${FONT}`;
+        ctx.font = `17px ${SERIF}`;
         ctx.fillStyle = "rgba(240, 230, 216, 0.85)";
         const key = touchControls ? "Interact" : "E / Space";
         ctx.fillText(

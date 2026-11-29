@@ -1,6 +1,7 @@
 import { drawFireAtmosphere } from "./fireEffects";
 import { shouldShowTouchControls } from "../engine/platform";
 import { ARREST_PROMPT_AT, ARREST_TEXT_AT, drawArrestScene } from "./arrestScene";
+import { SERIF, SMALL_CAPS } from "./menuChrome";
 
 const ROOM_TITLE_DURATION = 2;
 export const DIALOG_LINES_PER_PAGE = 3;
@@ -59,7 +60,7 @@ export function paginateDialog(
     maxLinesPerPage = DIALOG_LINES_PER_PAGE,
     maxWidth = getDialogMaxTextWidth(ctx.canvas.width)
 ): string[] {
-    ctx.font = "16px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `16px ${SERIF}`;
     const wrapped = wrapDialogText(ctx, text, maxWidth);
     const pages: string[] = [];
 
@@ -80,7 +81,7 @@ export function drawMessageBox(
     text: string,
     options?: MessageBoxOptions
 ): void {
-    ctx.font = "16px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `16px ${SERIF}`;
     ctx.textAlign = "left";
 
     const boxWidth = Math.floor(ctx.canvas.width * DIALOG_WIDTH_RATIO);
@@ -109,7 +110,7 @@ export function drawMessageBox(
 
     if (showContinue) {
         ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.font = "14px \"IM Fell English\", \"Libre Baskerville\", serif";
+        ctx.font = `14px ${SERIF}`;
         ctx.fillText(
             `(${pageIndex + 1}/${pageCount})  E — continue`,
             boxX + padding,
@@ -127,7 +128,7 @@ export function drawRoomTitleBanner(ctx: CanvasRenderingContext2D, banner: RoomT
     ctx.globalAlpha = alpha;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "bold 36px \"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `bold 36px ${SMALL_CAPS}`;
     ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
     ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
     ctx.lineWidth = 4;
@@ -165,7 +166,7 @@ export function drawStruggleMeter(
     ctx.fillRect(barX - 12, barY - 42, barW + 24, barH + 70);
 
     ctx.fillStyle = "#e8e0d5";
-    ctx.font = "bold 20px \"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `bold 20px ${SMALL_CAPS}`;
     ctx.textAlign = "center";
     ctx.fillText(title, w / 2, barY - 16);
 
@@ -182,7 +183,7 @@ export function drawStruggleMeter(
     ctx.fillRect(barX + 2, barY + 2, (barW - 4) * fill, barH - 4);
 
     ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.font = "16px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `16px ${SERIF}`;
     const hint = hintOverride ?? (touchControls ? "Tap Interact repeatedly!" : "Mash E / Space!");
     ctx.fillText(hint, w / 2, barY + barH + 22);
     ctx.textAlign = "left";
@@ -208,14 +209,14 @@ export function drawVictoryOverlay(ctx: CanvasRenderingContext2D, victoryTimer: 
     ctx.save();
     ctx.globalAlpha = textAlpha;
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 48px \"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `bold 48px ${SMALL_CAPS}`;
     ctx.textAlign = "center";
     ctx.fillText("Case Closed", w / 2, h * 0.7);
-    ctx.font = "24px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `24px ${SERIF}`;
     ctx.fillStyle = "rgba(255,255,255,0.88)";
     ctx.fillText("Chef Ytte is led away in irons.", w / 2, h * 0.7 + 40);
     if (sceneTime >= ARREST_PROMPT_AT) {
-        ctx.font = "20px \"IM Fell English\", \"Libre Baskerville\", serif";
+        ctx.font = `20px ${SERIF}`;
         ctx.fillStyle = "rgba(255,255,255,0.7)";
         const prompt = shouldShowTouchControls()
             ? "Tap to return to main menu"
@@ -228,7 +229,7 @@ export function drawVictoryOverlay(ctx: CanvasRenderingContext2D, victoryTimer: 
 /** Bottom-of-screen contextual hint (hearth shove, locked doors, etc.). */
 export function drawActionHint(ctx: CanvasRenderingContext2D, text: string): void {
     ctx.save();
-    ctx.font = "18px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `18px ${SERIF}`;
     ctx.textAlign = "center";
     const metrics = ctx.measureText(text);
     const padX = 16;

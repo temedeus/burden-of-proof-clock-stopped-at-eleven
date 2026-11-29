@@ -49,7 +49,7 @@ pnpm preview          # preview production build
 | NPC base dialog | `src/data/npcs/<id>.json` |
 | Story clues, culprit, dialog overrides | `src/data/story/generated/stories/active.json` |
 | Furniture definitions | `src/data/furniture/*.json` |
-| Room display title (banner) | `src/engine/Game.ts` — `ROOM_DISPLAY_TITLES` |
+| Room display title (banner) | `src/data/rooms/<id>.json` — `title` |
 | New sprite | `packages/content-schema/src/sprites.ts` + procedural art |
 | Gameplay systems | `src/systems/`, `src/puzzles/` |
 | Cutscene / intro text | `src/data/story/cutscenes.json` |

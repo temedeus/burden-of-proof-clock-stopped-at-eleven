@@ -4,6 +4,7 @@ import type { NPC } from "../entities/NPC";
 import type { Interactable } from "../world/Interactable";
 import type { TileMap } from "../world/TileMap";
 import { TILE_SIZE } from "../world/constants";
+import { ramp } from "../util/easing";
 
 /** Stuffed-moose easter egg: walk to its west side, get licked, wipe off the drool. */
 
@@ -25,15 +26,6 @@ const GAG_END = PLAYER_TURN_AT + MOOSE_FACE_DURATION;
 export interface MooseLickTick {
     playLick?: boolean;
     done?: boolean;
-}
-
-function smoothstep(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return x * x * (3 - 2 * x);
-}
-
-function ramp(t: number, from: number, to: number): number {
-    return smoothstep((t - from) / (to - from));
 }
 
 export class MooseLickGag {

@@ -4,7 +4,7 @@ import { spriteLoader } from "../assets/SpriteLoader";
 import { shouldShowTouchControls } from "./platform";
 import { hasSave } from "./SaveGame";
 import { drawMenuBackdrop } from "../render/menuBackdrop";
-import { drawCard, drawFigure, drawHeading, drawPageBackdrop, GILT, INK, INK_MUTED, serif, shadowText } from "../render/menuChrome";
+import { drawCard, drawFigure, drawHeading, drawPageBackdrop, GILT, INK, INK_MUTED, serif, shadowText, SERIF, SMALL_CAPS } from "../render/menuChrome";
 import type { PlayerSpriteName } from "@cse/content-schema";
 import { drawGameOverScene, GAME_OVER_HEADING_AT, type GameOverSceneInfo } from "../render/gameOverScene";
 import { CHANDELIER_GAME_OVER_HEADING_AT, drawChandelierGameOverScene } from "../render/chandelierGameOverScene";
@@ -146,10 +146,10 @@ export class Menu {
         const hintPx = Math.round((touch ? 20 : 18) * scale);
         const lineHeight = Math.round((touch ? 68 : 54) * scale);
         return {
-            title: `bold ${titlePx}px \"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif`,
-            item: `${itemPx}px \"IM Fell English\", \"Libre Baskerville\", serif`,
-            itemBold: `bold ${itemPx}px \"IM Fell English SC\", \"IM Fell English\", \"Libre Baskerville\", serif`,
-            hint: `${hintPx}px \"IM Fell English\", \"Libre Baskerville\", serif`,
+            title: `bold ${titlePx}px ${SMALL_CAPS}`,
+            item: `${itemPx}px ${SERIF}`,
+            itemBold: `bold ${itemPx}px ${SMALL_CAPS}`,
+            hint: `${hintPx}px ${SERIF}`,
             lineHeight
         };
     }
@@ -562,7 +562,7 @@ export class Menu {
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
 
-        ctx.font = `italic ${Math.round(24 * scale)}px "IM Fell English", "Libre Baskerville", serif`;
+        ctx.font = `italic ${Math.round(24 * scale)}px ${SERIF}`;
         ctx.fillStyle = "rgba(0,0,0,0.8)";
         ctx.fillText("Murder at", cx + 2, h * 0.085 + 2);
         ctx.fillStyle = "#cdb98e";
@@ -570,12 +570,12 @@ export class Menu {
 
         const title = "Von Virtanen Manor";
         let px = Math.round(54 * scale);
-        ctx.font = `${px}px "IM Fell English SC", "IM Fell English", "Libre Baskerville", serif`;
+        ctx.font = `${px}px ${SMALL_CAPS}`;
         const maxW = w * 0.86;
         const measured = ctx.measureText(title).width;
         if (measured > maxW) {
             px = Math.floor((px * maxW) / measured);
-            ctx.font = `${px}px "IM Fell English SC", "IM Fell English", "Libre Baskerville", serif`;
+            ctx.font = `${px}px ${SMALL_CAPS}`;
         }
         const ty = h * 0.085 + px * 1.02;
         // Deep drop shadow, warm halo, dark engraved edge, then gilt fill
@@ -623,7 +623,7 @@ export class Menu {
             ctx.fillRect(Math.round(cx + sx * span * 0.62) - 1, fy - 1, 3, 3);
         }
 
-        ctx.font = `italic ${Math.round(17 * scale)}px "IM Fell English", "Libre Baskerville", serif`;
+        ctx.font = `italic ${Math.round(17 * scale)}px ${SERIF}`;
         const tagY = fy + 26 * scale;
         ctx.fillStyle = "rgba(0,0,0,0.8)";
         ctx.fillText("The clock stopped at eleven", cx + 1, tagY + 1);

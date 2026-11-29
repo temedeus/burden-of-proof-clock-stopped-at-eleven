@@ -1,6 +1,7 @@
 import { drawSeagull } from "../assets/procedural/seagull";
 import type { DepthActor } from "../render/roomScene";
 import { TILE_SIZE } from "../world/constants";
+import { easeInCubic, easeOutCubic } from "../util/easing";
 
 const COURTYARD_ROOM_ID = "courtyard";
 
@@ -17,16 +18,6 @@ const FLAP_TIMES = [0.55, 1.9, 3.35] as const;
 const FLAP_DURATION = 0.42;
 
 type Phase = "enter" | "perch" | "exit" | "done";
-
-function easeOutCubic(t: number): number {
-    const u = 1 - Math.min(1, Math.max(0, t));
-    return 1 - u * u * u;
-}
-
-function easeInCubic(t: number): number {
-    const u = Math.min(1, Math.max(0, t));
-    return u * u * u;
-}
 
 function wingPhaseDuringFlaps(perchElapsed: number): number {
     let best = 0;

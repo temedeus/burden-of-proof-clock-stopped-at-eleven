@@ -1,5 +1,6 @@
 {
   "id": "wine_cellar",
+  "title": "Wine Cellar",
   "width": 25,
   "height": 18,
   "floorTile": "rock",

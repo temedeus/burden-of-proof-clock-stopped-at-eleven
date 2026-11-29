@@ -1,4 +1,5 @@
 import type { Room } from "../world/Room";
+import { SERIF, SMALL_CAPS } from "./menuChrome";
 
 /** Schematic floor plan in abstract units (not tile-accurate). */
 interface MapRect {
@@ -85,8 +86,6 @@ export function floorIndexOf(roomId: string): number {
 
 const BG_DIM = "rgba(0, 0, 0, 0.86)";
 const GOLD = "#ffd700";
-const BODY_FONT = '"IM Fell English", "Libre Baskerville", serif';
-const TITLE_FONT = '"IM Fell English SC", "IM Fell English", "Libre Baskerville", serif';
 
 export interface MapEdge {
     a: string;
@@ -164,7 +163,7 @@ function fitLabel(
     let size = 15;
     let lines: string[] = [];
     for (; size >= 8; size--) {
-        ctx.font = `${size}px ${BODY_FONT}`;
+        ctx.font = `${size}px ${SERIF}`;
         lines = wrap(ctx, text, maxW);
         const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
         if (widest <= maxW && lines.length * (size + 2) <= maxH) break;
@@ -315,7 +314,7 @@ export class MapScreen {
 
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
-        ctx.font = `bold 28px ${TITLE_FONT}`;
+        ctx.font = `bold 28px ${SMALL_CAPS}`;
         ctx.fillStyle = "#000";
         ctx.fillText("Manor Map", W / 2 + 1, 43);
         ctx.fillStyle = "#f3ead2";
@@ -325,7 +324,7 @@ export class MapScreen {
         const tabH = 30;
         const tabGap = 8;
         const tabY = 58;
-        ctx.font = `15px ${BODY_FONT}`;
+        ctx.font = `15px ${SERIF}`;
         const tabs = this.floors.map((fi, pos) => ({ fi, label: `${pos + 1}  ${MAP_FLOORS[fi].label}` }));
         const widths = tabs.map((t) => ctx.measureText(t.label).width + 28);
         const totalW = widths.reduce((a, b) => a + b, 0) + tabGap * (tabs.length - 1);
@@ -344,7 +343,7 @@ export class MapScreen {
             ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
             ctx.fillStyle = active ? "#f3ead2" : "#9a8d76";
             ctx.textAlign = "center";
-            ctx.font = `15px ${BODY_FONT}`;
+            ctx.font = `15px ${SERIF}`;
             ctx.fillText(t.label, rect.x + rect.w / 2, rect.y + 20);
             if (t.fi === currentFloor) {
                 ctx.fillStyle = GOLD;
@@ -418,12 +417,12 @@ export class MapScreen {
         }
 
         ctx.textAlign = "center";
-        ctx.font = `14px ${BODY_FONT}`;
+        ctx.font = `14px ${SERIF}`;
         ctx.fillStyle = "#8a7d66";
         const hint = (this.floors.length > 1 ? "←/→ or 1–" + this.floors.length + " to change floor · " : "") + "Gold marks your position · M or Esc to close";
         let size = 14;
         for (; size > 9; size--) {
-            ctx.font = `${size}px ${BODY_FONT}`;
+            ctx.font = `${size}px ${SERIF}`;
             if (ctx.measureText(hint).width <= W - 32) break;
         }
         ctx.fillText(hint, W / 2, H - 18);

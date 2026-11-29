@@ -5,6 +5,7 @@
  * Drawn in chunky art pixels around the screen centre.
  */
 import { P } from "../assets/procedural/palette";
+import { clamp01, easeOutQuad, easeInOutQuad } from "../util/easing";
 
 /** Cuff snap times (seconds into the scene) — the caller plays a click on each. */
 export const CUFF_CLICK_TIMES = [2.05, 2.65];
@@ -21,10 +22,6 @@ const GLOVE_SHADE = "#c4bcac";
 const SKIN = P.skin;
 const SKIN_SHADE = "#a87c5a";
 const SKIN_HI = "#dcb08a";
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (v: number) => 1 - (1 - v) * (1 - v);
-const easeInOut = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
 
 type Px = (x: number, y: number, w: number, h: number, color: string) => void;
 
@@ -117,7 +114,7 @@ export function drawArrestScene(ctx: CanvasRenderingContext2D, t: number, cx: nu
     ctx.translate(shake, 0);
 
     // Ytte slides in and trembles until both cuffs are on
-    const ytteIn = easeOut(clamp01((t - 0.2) / 0.9));
+    const ytteIn = easeOutQuad((t - 0.2) / 0.9);
     const cuffed = t >= CUFF_CLICK_TIMES[1];
     const tremble = cuffed ? 0 : Math.round(Math.sin(t * 47) * 0.6);
     // Officer's tug after cuffing pulls everything right, then settles
@@ -130,7 +127,7 @@ export function drawArrestScene(ctx: CanvasRenderingContext2D, t: number, cx: nu
     drawYtteArm(px, ytteX + 1 - tremble, lowerY, true);
 
     // Officer's hands carry the open cuffs in from the right, then close them
-    const officerIn = easeInOut(clamp01((t - 0.8) / 1.0));
+    const officerIn = easeInOutQuad((t - 0.8) / 1.0);
     const officerX = Math.round((1 - officerIn) * 60) + Math.round(tug);
     const cuffX = -11 + officerX;
     const openFor = (at: number) => 1 - clamp01((t - (at - 0.12)) / 0.12);

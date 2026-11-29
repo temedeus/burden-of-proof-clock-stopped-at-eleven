@@ -1,9 +1,10 @@
+import { SERIF } from "./menuChrome";
 const OUTLINE = "#1a1418";
 const PAPER = "#f8f2e4";
 const INK = "#b8202a";
 const DIALOG_INK = "#2a2024";
 const TAIL = 5;
-const FONT = "16px \"IM Fell English\", \"Libre Baskerville\", serif";
+const FONT = `16px ${SERIF}`;
 
 export const SPEECH_BUBBLE_FONT = FONT;
 /** Wrap width for dialog bubble text (the bubble adds padding around it). */
@@ -58,7 +59,7 @@ export function drawPanicBubble(
 ): void {
     const height = 22;
     ctx.save();
-    ctx.font = "bold 16px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `bold 16px ${SERIF}`;
     const w = Math.ceil(ctx.measureText(text).width) + 12;
     const jx = Math.round(Math.sin(shake * 37) * 1.5);
     const jy = Math.round(Math.cos(shake * 29));

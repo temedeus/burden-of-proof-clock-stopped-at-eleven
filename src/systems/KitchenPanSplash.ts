@@ -11,6 +11,7 @@ import { TILE_SIZE } from "../world/constants";
 import { setStovePotTaken, stoveKey } from "../world/kitchenStovePot";
 import { entityCenterOverlapsRect } from "./DiningFireCutscene";
 import { CUTSCENE_TEXT } from "../content/cutsceneText";
+import { smoothstep } from "../util/easing";
 
 /**
  * Finale-chase easter egg: win the struggle beside a kitchen stove and the
@@ -115,11 +116,6 @@ export function playerNearKitchenStove(player: Player, room: Room, marginPx = TI
 function facingToward(dx: number, dy: number): Facing {
     if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? "right" : "left";
     return dy > 0 ? "down" : "up";
-}
-
-function smoothstep(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return x * x * (3 - 2 * x);
 }
 
 function lerp(a: Point, b: Point, t: number): Point {

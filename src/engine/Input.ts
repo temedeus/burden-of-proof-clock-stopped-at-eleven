@@ -49,4 +49,26 @@ export class Input {
         }
         return false;
     }
+
+    /** Consumes only the first matching key, like a `||` chain. */
+    anyPressed(...keys: string[]): boolean {
+        return keys.some((k) => this.wasPressed(k));
+    }
+
+    /** Interact / punch / dodge. */
+    actionPressed(): boolean {
+        return this.anyPressed(...ACTION_KEYS);
+    }
+
+    actionHeld(): boolean {
+        return ACTION_KEYS.some((k) => this.isDown(k));
+    }
+
+    /** Dismiss a full-screen page or advance its text. */
+    advancePressed(): boolean {
+        return this.anyPressed(...ADVANCE_KEYS);
+    }
 }
+
+const ACTION_KEYS = ["e", " "];
+const ADVANCE_KEYS = [" ", "enter", "e"];

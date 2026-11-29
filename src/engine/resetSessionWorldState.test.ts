@@ -5,6 +5,7 @@ import {
     resetAtticWindows
 } from "../world/atticWindows";
 import { resetSessionWorldState } from "./resetSessionWorldState";
+import { isStovePotTaken, setStovePotTaken, stoveKey } from "../world/kitchenStovePot";
 import { Game } from "./Game";
 import { Input } from "./Input";
 import { resolveActiveStory } from "../content/loadStoryContent";
@@ -41,6 +42,12 @@ describe("resetSessionWorldState", () => {
 
         expect(isAtticWindowBroken(5)).toBe(false);
         expect(isAtticWindowBroken(19)).toBe(false);
+    });
+
+    it("puts a stock pot grabbed in a prior run back on its hob", () => {
+        setStovePotTaken(stoveKey(4, 2));
+        resetSessionWorldState();
+        expect(isStovePotTaken(4, 2)).toBe(false);
     });
 
     it("new Game construction clears broken windows (New Game path)", () => {

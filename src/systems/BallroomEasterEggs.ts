@@ -17,6 +17,7 @@ import {
     setBrokenChandelier,
     setChandelierVisual
 } from "../world/ballroomChandeliers";
+import { clamp01, ramp } from "../util/easing";
 
 /**
  * Ballroom easter eggs:
@@ -55,15 +56,6 @@ const DIVE_TIME = 0.3;
 /** Feet within this box around the impact point trigger the trap. */
 const TRIGGER_HALF_W = 56;
 const TRIGGER_HALF_H = 36;
-
-function clamp01(t: number): number {
-    return Math.max(0, Math.min(1, t));
-}
-
-function ramp(t: number, from: number, to: number): number {
-    const x = clamp01((t - from) / (to - from));
-    return x * x * (3 - 2 * x);
-}
 
 interface ScareState {
     glass: Rect;

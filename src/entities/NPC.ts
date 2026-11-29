@@ -13,6 +13,7 @@ import { getSpriteDef } from "../assets/procedural/registry";
 import type { CharacterPose } from "../assets/procedural/characters";
 import { getHoodedFrame } from "../assets/procedural/hoodedFigure";
 import { drawKnife, knifeHandAnchor } from "../render/knifeDraw";
+import { SERIF } from "../render/menuChrome";
 import { NpcIdle, type IdleObstacle } from "./NpcIdle";
 
 const WALK_ANIM_FPS = 8;
@@ -477,7 +478,7 @@ export class NPC extends Entity {
 
     // Render name above NPC
     ctx.fillStyle = "#fff";
-    ctx.font = "16px \"IM Fell English\", \"Libre Baskerville\", serif";
+    ctx.font = `16px ${SERIF}`;
     ctx.textAlign = "center";
     ctx.fillText(this.name, this.x + this.width / 2, this.y + this.height - this.spriteDrawHeight() - 5);
     ctx.textAlign = "left"; // Reset alignment

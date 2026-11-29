@@ -1,5 +1,6 @@
 {
   "id": "hidden_room",
+  "title": "Hidden Room",
   "width": 18,
   "height": 12,
   "floorTile": "rock",

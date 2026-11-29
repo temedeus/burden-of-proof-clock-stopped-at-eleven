@@ -23,7 +23,7 @@ src/data/
 
 1. Create `src/data/rooms/<id>.json` — copy shape from an existing room.
 2. Wire bidirectional `exits` in neighboring rooms.
-3. Add display title in `src/engine/Game.ts` → `ROOM_DISPLAY_TITLES` if non-obvious.
+3. Set `title` (banner / map name); without it the id is capitalised.
 4. Run `pnpm validate`.
 
 No TypeScript registration — rooms are discovered via `import.meta.glob` in `src/content/loadCatalog.ts`.

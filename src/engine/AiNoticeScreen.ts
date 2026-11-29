@@ -20,11 +20,7 @@ export class AiNoticeScreen {
     ) {}
 
     update(): void {
-        const close =
-            this.input.wasPressed(" ") ||
-            this.input.wasPressed("enter") ||
-            this.input.wasPressed("e") ||
-            this.input.wasPressed("escape");
+        const close = this.input.advancePressed() || this.input.wasPressed("escape");
         if (close) this.onComplete();
     }
 

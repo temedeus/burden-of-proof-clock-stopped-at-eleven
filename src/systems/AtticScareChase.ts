@@ -34,10 +34,15 @@ export class AtticScareChase {
 
     constructor(
         private difficulty: Difficulty,
-        private scareRoomId: string = "attic",
+        readonly roomId: string = "attic",
         lines: readonly string[] = DEFAULT_ATTIC_SCARE_MONOLOGUE
     ) {
         this.lines = lines.length > 0 ? lines : DEFAULT_ATTIC_SCARE_MONOLOGUE;
+    }
+
+    /** Exits out of `roomId` stay shut while the scare runs. */
+    locksRoom(roomId: string): boolean {
+        return this.active && this.roomId === roomId;
     }
 
     armAfterDialog(): void {
@@ -128,7 +133,7 @@ export class AtticScareChase {
 
         const home =
             (this.homeRoomId ? allRooms[this.homeRoomId] : null) ??
-            Object.values(allRooms).find((room) => room.id !== this.scareRoomId) ??
+            Object.values(allRooms).find((room) => room.id !== this.roomId) ??
             null;
         if (home) {
             moveNPCToRoom(murderer, home, this.homeX, this.homeY);
@@ -151,7 +156,7 @@ export class AtticScareChase {
         murderer.setShowNameLabel(this.originalShowNameLabel);
     }
 
-    private markComplete(): void {
+    markComplete(): void {
         this.active = false;
         this.monologueActive = false;
         this.armed = false;

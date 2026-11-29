@@ -1,17 +1,8 @@
-import { getAudioContext, getSfxOutput } from "./audioContext";
+import { createCrushedNoise, getAudioContext, getSfxOutput } from "./audioContext";
 
 const WALK_STEP_FPS = 8;
 /** Audible but still softer than typical SFX */
 const MASTER_GAIN = 0.14;
-
-/** Decaying noise with sample-hold + bit reduction — reads as a low-rate 8-bit sample. */
-function fillCrushedNoise(samples: Float32Array, count: number, decay: number): void {
-    let held = 0;
-    for (let i = 0; i < count; i++) {
-        if (i % 2 === 0) held = Math.round((Math.random() * 2 - 1) * 48) / 48;
-        samples[i] = held * Math.exp(-i / (count * decay));
-    }
-}
 
 export type FootstepSurface =
     | "default"
@@ -105,9 +96,7 @@ export class FootstepSounds {
 
         // Heel click: crushed noise through a woody bandpass
         const clickLen = 0.05;
-        const clickCount = Math.floor(ctx.sampleRate * clickLen);
-        const clickBuf = ctx.createBuffer(1, clickCount, ctx.sampleRate);
-        fillCrushedNoise(clickBuf.getChannelData(0), clickCount, 0.14);
+        const clickBuf = createCrushedNoise(ctx, clickLen, 0.14);
         const click = ctx.createBufferSource();
         click.buffer = clickBuf;
         const clickBp = ctx.createBiquadFilter();
@@ -125,9 +114,7 @@ export class FootstepSounds {
         // Toe-down: softer, lower, a beat later
         const toeT = t + 0.045;
         const toeLen = 0.06;
-        const toeCount = Math.floor(ctx.sampleRate * toeLen);
-        const toeBuf = ctx.createBuffer(1, toeCount, ctx.sampleRate);
-        fillCrushedNoise(toeBuf.getChannelData(0), toeCount, 0.25);
+        const toeBuf = createCrushedNoise(ctx, toeLen, 0.25);
         const toe = ctx.createBufferSource();
         toe.buffer = toeBuf;
         const toeLp = ctx.createBiquadFilter();
@@ -154,10 +141,7 @@ export class FootstepSounds {
         master.gain.exponentialRampToValueAtTime(0.0001, t + duration);
         master.connect(getSfxOutput(ctx));
 
-        const sampleCount = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const samples = buffer.getChannelData(0);
-        fillCrushedNoise(samples, sampleCount, 0.45);
+        const buffer = createCrushedNoise(ctx, duration, 0.45);
 
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
@@ -201,10 +185,7 @@ export class FootstepSounds {
         for (let i = 0; i < bursts; i++) {
             const start = t + i * 0.018 + Math.random() * 0.008;
             const duration = 0.025 + Math.random() * 0.03;
-            const sampleCount = Math.floor(ctx.sampleRate * duration);
-            const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-            const samples = buffer.getChannelData(0);
-            fillCrushedNoise(samples, sampleCount, 0.18);
+            const buffer = createCrushedNoise(ctx, duration, 0.18);
             const noise = ctx.createBufferSource();
             noise.buffer = buffer;
             const bp = ctx.createBiquadFilter();
@@ -245,10 +226,7 @@ export class FootstepSounds {
         master.gain.exponentialRampToValueAtTime(0.0001, t + duration);
         master.connect(getSfxOutput(ctx));
 
-        const sampleCount = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const samples = buffer.getChannelData(0);
-        fillCrushedNoise(samples, sampleCount, 0.55);
+        const buffer = createCrushedNoise(ctx, duration, 0.55);
 
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
@@ -290,10 +268,7 @@ export class FootstepSounds {
         master.gain.exponentialRampToValueAtTime(0.0001, t + duration);
         master.connect(getSfxOutput(ctx));
 
-        const sampleCount = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const samples = buffer.getChannelData(0);
-        fillCrushedNoise(samples, sampleCount, 0.12);
+        const buffer = createCrushedNoise(ctx, duration, 0.12);
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
         const hp = ctx.createBiquadFilter();
@@ -338,10 +313,7 @@ export class FootstepSounds {
         master.gain.exponentialRampToValueAtTime(0.0001, t + duration);
         master.connect(getSfxOutput(ctx));
 
-        const sampleCount = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const samples = buffer.getChannelData(0);
-        fillCrushedNoise(samples, sampleCount, 0.16);
+        const buffer = createCrushedNoise(ctx, duration, 0.16);
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
         const bp = ctx.createBiquadFilter();
@@ -383,10 +355,7 @@ export class FootstepSounds {
         master.connect(getSfxOutput(ctx));
 
         // Board tap
-        const sampleCount = Math.floor(ctx.sampleRate * 0.08);
-        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const samples = buffer.getChannelData(0);
-        fillCrushedNoise(samples, sampleCount, 0.22);
+        const buffer = createCrushedNoise(ctx, 0.08, 0.22);
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
         const lp = ctx.createBiquadFilter();
@@ -521,10 +490,7 @@ export class FootstepSounds {
         for (let i = 0; i < burstCount; i++) {
             const start = t + i * 0.012 + Math.random() * 0.01;
             const duration = 0.02 + Math.random() * 0.03;
-            const sampleCount = Math.floor(ctx.sampleRate * duration);
-            const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-            const samples = buffer.getChannelData(0);
-            fillCrushedNoise(samples, sampleCount, 0.15);
+            const buffer = createCrushedNoise(ctx, duration, 0.15);
 
             const noise = ctx.createBufferSource();
             noise.buffer = buffer;

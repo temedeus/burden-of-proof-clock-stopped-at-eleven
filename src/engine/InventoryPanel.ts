@@ -8,6 +8,7 @@ import {
 import { ClueSystem } from "../systems/ClueSystem";
 import { shouldShowTouchControls } from "./platform";
 import type { Input } from "./Input";
+import { SERIF, SMALL_CAPS } from "../render/menuChrome";
 
 const PANEL_FILL = "#26211d";
 const PANEL_INNER = "#1c1815";
@@ -19,8 +20,6 @@ const SLOT_FILL_SELECTED = "#473a28";
 const SLOT_BORDER = "#5a4c3a";
 const DETAIL_BG = "#15110e";
 const LEAD_TEXT = "#c9b98a";
-const BODY_FONT = '"IM Fell English", "Libre Baskerville", serif';
-const TITLE_FONT = '"IM Fell English SC", "IM Fell English", "Libre Baskerville", serif';
 
 const HEADER_HEIGHT = 100;
 const FOOTER_HEIGHT = 36;
@@ -236,13 +235,13 @@ export class InventoryPanel {
         // Title
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
-        ctx.font = `bold 26px ${TITLE_FONT}`;
+        ctx.font = `bold 26px ${SMALL_CAPS}`;
         ctx.fillStyle = "#000";
         ctx.fillText("Inventory", cx + 1, panelY + 41);
         ctx.fillStyle = "#f3ead2";
         ctx.fillText("Inventory", cx, panelY + 40);
         if (clues.length > 0) {
-            ctx.font = `13px ${BODY_FONT}`;
+            ctx.font = `13px ${SERIF}`;
             ctx.fillStyle = "#8a7d66";
             ctx.textAlign = "right";
             ctx.fillText(`${clues.length} ${clues.length === 1 ? "clue" : "clues"}`, panelX + panelWidth - SIDE_PAD, panelY + 38);
@@ -255,7 +254,7 @@ export class InventoryPanel {
 
         if (clues.length === 0) {
             ctx.fillStyle = "#9a8d76";
-            ctx.font = `italic 18px ${BODY_FONT}`;
+            ctx.font = `italic 18px ${SERIF}`;
             ctx.textAlign = "center";
             ctx.fillText("No clues found yet", cx, panelY + panelHeight / 2);
             this.drawFooterHint(ctx, cx, panelX + panelWidth - SIDE_PAD * 2, panelY + panelHeight);
@@ -353,9 +352,9 @@ export class InventoryPanel {
         let nameLine = 0;
         let bodyLine = 0;
         for (;;) {
-            ctx.font = `bold ${nameSize}px ${TITLE_FONT}`;
+            ctx.font = `bold ${nameSize}px ${SMALL_CAPS}`;
             nameLines = wrapText(ctx, clue.name, textWidth);
-            ctx.font = `${bodySize}px ${BODY_FONT}`;
+            ctx.font = `${bodySize}px ${SERIF}`;
             bodyLines = wrapText(ctx, clue.description, textWidth);
             nameLine = nameSize + 4;
             bodyLine = bodySize + 5;
@@ -366,14 +365,14 @@ export class InventoryPanel {
         }
 
         let cy = y + pad + nameSize;
-        ctx.font = `bold ${nameSize}px ${TITLE_FONT}`;
+        ctx.font = `bold ${nameSize}px ${SMALL_CAPS}`;
         ctx.fillStyle = SELECTED_BORDER;
         for (const line of nameLines) {
             ctx.fillText(line, textX, cy);
             cy += nameLine;
         }
         cy += 4;
-        ctx.font = `${bodySize}px ${BODY_FONT}`;
+        ctx.font = `${bodySize}px ${SERIF}`;
         ctx.fillStyle = "#ddd3bd";
         for (const line of bodyLines) {
             ctx.fillText(line, textX, cy);
@@ -398,7 +397,7 @@ export class InventoryPanel {
         let size = 14;
         let lines: string[] = [];
         for (;;) {
-            ctx.font = `italic ${size}px ${BODY_FONT}`;
+            ctx.font = `italic ${size}px ${SERIF}`;
             lines = wrapText(ctx, text, maxWidth);
             if (lines.length <= 2 || size <= 10) break;
             size -= 1;
@@ -423,7 +422,7 @@ export class InventoryPanel {
         ctx.textAlign = "center";
         ctx.fillStyle = "#8a7d66";
         for (; size > 9; size--) {
-            ctx.font = `${size}px ${BODY_FONT}`;
+            ctx.font = `${size}px ${SERIF}`;
             if (ctx.measureText(hint).width <= maxWidth) break;
         }
         ctx.fillText(hint, cx, panelBottom - 16);

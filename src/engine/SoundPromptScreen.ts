@@ -36,7 +36,7 @@ export class SoundPromptScreen {
             this.input.wasPressed("arrowright") ||
             this.input.wasPressed("d");
         if (prev || next) this.selectedIndex = (this.selectedIndex + 1) % OPTIONS.length;
-        if (this.input.wasPressed("enter") || this.input.wasPressed(" ") || this.input.wasPressed("e")) {
+        if (this.input.advancePressed()) {
             this.choose(this.selectedIndex);
         }
     }

@@ -12,8 +12,8 @@ export const GILT_DIM = "rgba(201,168,104,0.35)";
 export const INK = "#ddd5c4";
 export const INK_MUTED = "#9a9284";
 
-const SERIF = `"IM Fell English", "Libre Baskerville", serif`;
-const SMALL_CAPS = `"IM Fell English SC", "IM Fell English", "Libre Baskerville", serif`;
+export const SERIF = `"IM Fell English", "Libre Baskerville", serif`;
+export const SMALL_CAPS = `"IM Fell English SC", "IM Fell English", "Libre Baskerville", serif`;
 
 export function serif(px: number, italic = false): string {
     return `${italic ? "italic " : ""}${Math.round(px)}px ${SERIF}`;

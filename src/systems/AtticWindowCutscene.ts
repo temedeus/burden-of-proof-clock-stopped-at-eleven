@@ -5,6 +5,7 @@ import {
     ATTIC_WINDOWS,
     ATTIC_WINDOW_TILE_XS
 } from "../world/atticWindows";
+import { smoothstep } from "../util/easing";
 
 export const ATTIC_WINDOW_SHOVE_HINT = "The window — shove him out!";
 
@@ -15,11 +16,6 @@ export interface Rect {
     y: number;
     w: number;
     h: number;
-}
-
-function smoothstep(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return x * x * (3 - 2 * x);
 }
 
 /** Pixel hazard in front of a two-tile attic window. */

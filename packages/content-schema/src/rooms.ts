@@ -85,6 +85,8 @@ export interface PerimeterWallsConfig {
 
 export interface RoomConfig {
     id: string;
+    /** Display name for the room banner, map and hints. */
+    title?: string;
     width: number;
     height: number;
     floorTile?: "floor" | "grass" | "gravel" | "ceramic" | "rock" | "pale_rock" | "attic_wood" | "marble";

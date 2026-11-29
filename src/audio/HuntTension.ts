@@ -1,5 +1,6 @@
 import { getAudioContext, getSfxOutput } from "./audioContext";
 import { isMuteSounds } from "../engine/Settings";
+import { SoundLifetime } from "./ambienceKit";
 
 const DRONE_GAIN = 0.028;
 const STRING_GAIN = 0.045;
@@ -13,10 +14,7 @@ const STAB_INTERVAL_MS_MAX = 4800;
  */
 export class HuntTension {
     private running = false;
-    private sources: AudioBufferSourceNode[] = [];
-    private oscillators: OscillatorNode[] = [];
-    private stabTimeout: ReturnType<typeof setTimeout> | null = null;
-    private pendingTimeouts: ReturnType<typeof setTimeout>[] = [];
+    private life = new SoundLifetime();
     private master: GainNode | null = null;
 
     /** Idempotent: start when hunting, stop otherwise (also respects mute). */
@@ -31,39 +29,8 @@ export class HuntTension {
 
     stop(): void {
         this.running = false;
-        for (const id of this.pendingTimeouts) {
-            clearTimeout(id);
-        }
-        this.pendingTimeouts = [];
-        if (this.stabTimeout !== null) {
-            clearTimeout(this.stabTimeout);
-            this.stabTimeout = null;
-        }
-        for (const src of this.sources) {
-            try {
-                src.stop();
-            } catch {
-                /* already stopped */
-            }
-        }
-        this.sources = [];
-        for (const osc of this.oscillators) {
-            try {
-                osc.stop();
-            } catch {
-                /* already stopped */
-            }
-        }
-        this.oscillators = [];
+        this.life.stop();
         this.master = null;
-    }
-
-    private queueTimeout(fn: () => void, ms: number): void {
-        const id = setTimeout(() => {
-            this.pendingTimeouts = this.pendingTimeouts.filter((t) => t !== id);
-            fn();
-        }, ms);
-        this.pendingTimeouts.push(id);
     }
 
     private start(): void {
@@ -106,7 +73,7 @@ export class HuntTension {
             osc.connect(g);
             g.connect(filter);
             osc.start(t);
-            this.oscillators.push(osc);
+            this.life.track(osc);
         }
 
         // Slow filter swell
@@ -118,7 +85,7 @@ export class HuntTension {
         lfo.connect(lfoGain);
         lfoGain.connect(filter.frequency);
         lfo.start(t);
-        this.oscillators.push(lfo);
+        this.life.track(lfo);
     }
 
     /** Muffled thump loop — dread pulse, not a disco beat. */
@@ -159,7 +126,7 @@ export class HuntTension {
         filter.connect(g);
         g.connect(master);
         loop.start(t);
-        this.sources.push(loop);
+        this.life.track(loop);
     }
 
     /** High dissonant string stab — classic psycho cue. */
@@ -224,15 +191,11 @@ export class HuntTension {
     }
 
     private scheduleStringStab(): void {
-        if (!this.running) return;
         this.playStringStab();
-        const wait =
-            STAB_INTERVAL_MS_MIN +
-            Math.random() * (STAB_INTERVAL_MS_MAX - STAB_INTERVAL_MS_MIN);
-        this.stabTimeout = setTimeout(() => {
-            this.stabTimeout = null;
-            this.scheduleStringStab();
-        }, wait);
+        this.life.repeat(
+            () => STAB_INTERVAL_MS_MIN + Math.random() * (STAB_INTERVAL_MS_MAX - STAB_INTERVAL_MS_MIN),
+            () => this.playStringStab()
+        );
     }
 }
 

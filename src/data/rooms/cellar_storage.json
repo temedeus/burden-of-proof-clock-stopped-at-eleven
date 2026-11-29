@@ -1,5 +1,6 @@
 {
   "id": "cellar_storage",
+  "title": "Cellar Storage",
   "width": 25,
   "height": 18,
   "floorTile": "rock",

@@ -9,6 +9,7 @@ import { getHumanoidFrame, HUMANOID_NATIVE_H, HUMANOID_NATIVE_W } from "../asset
 import { getHumanoidStyle, type CharacterPose } from "../assets/procedural/characters";
 import { getHoodedFrame } from "../assets/procedural/hoodedFigure";
 import { drawKnifeAt, knifeHandAnchor } from "./knifeDraw";
+import { clamp01, easeOutQuad } from "../util/easing";
 
 export interface GameOverSceneInfo {
     playerSprite: PlayerSpriteName;
@@ -32,9 +33,6 @@ export const GAME_OVER_HEADING_AT = 2.1;
 const BLOOD = "#7a1010";
 const BLOOD_DARK = "#4e0808";
 const BLOOD_HI = "#a82020";
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (v: number) => 1 - (1 - v) * (1 - v);
 
 const WALK: CharacterPose[] = ["walk_a", "walk_b", "walk_c", "walk_d"];
 
@@ -90,8 +88,8 @@ export function drawGameOverScene(
     const playerLeft = Math.round(cx - w * 0.95);
     const playerFeetX = playerLeft + w / 2;
     // Stagger back a couple of pixels when stabbed, then topple backwards (counter-clockwise)
-    const recoil = t >= STAB_AT ? Math.round(easeOut(clamp01((t - STAB_AT) / 0.2)) * 3) * s : 0;
-    const fall = easeOut(clamp01((t - FALL_START) / (FALL_END - FALL_START)));
+    const recoil = t >= STAB_AT ? Math.round(easeOutQuad((t - STAB_AT) / 0.2) * 3) * s : 0;
+    const fall = easeOutQuad((t - FALL_START) / (FALL_END - FALL_START));
 
     drawBloodPool(ctx, playerFeetX - recoil - h * 0.42, groundY - s, s, clamp01((t - FALL_END + 0.2) / 1.6));
 
@@ -102,9 +100,9 @@ export function drawGameOverScene(
     ctx.restore();
 
     // --- Ytte (right, facing left) ---
-    const approach = easeOut(clamp01(t / APPROACH_END));
-    const stabLunge = t >= RAISE_END ? easeOut(clamp01((t - RAISE_END) / (STAB_AT - RAISE_END))) : 0;
-    const settle = t > STAB_AT + 0.35 ? easeOut(clamp01((t - STAB_AT - 0.35) / 0.4)) : 0;
+    const approach = easeOutQuad(t / APPROACH_END);
+    const stabLunge = t >= RAISE_END ? easeOutQuad((t - RAISE_END) / (STAB_AT - RAISE_END)) : 0;
+    const settle = t > STAB_AT + 0.35 ? easeOutQuad((t - STAB_AT - 0.35) / 0.4) : 0;
     const lunge = (stabLunge - settle * 0.6) * 4 * s;
     // Close enough that the lunge drives the blade into the detective's chest
     const startLeft = cx + w * 1.4;
@@ -119,7 +117,7 @@ export function drawGameOverScene(
     const RAISED = -0.9;
     const STAB = Math.PI / 2;
     let angle = REST;
-    if (t >= APPROACH_END && t < RAISE_END) angle = REST + (RAISED - REST) * easeOut((t - APPROACH_END) / (RAISE_END - APPROACH_END));
+    if (t >= APPROACH_END && t < RAISE_END) angle = REST + (RAISED - REST) * easeOutQuad((t - APPROACH_END) / (RAISE_END - APPROACH_END));
     else if (t >= RAISE_END && t < STAB_AT) angle = RAISED + (STAB - RAISED) * ((t - RAISE_END) / (STAB_AT - RAISE_END)) ** 2;
     else if (t >= STAB_AT) angle = STAB + (2.4 - STAB) * settle;
 

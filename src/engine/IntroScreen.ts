@@ -34,7 +34,7 @@ export class IntroScreen {
     }
 
     update(): void {
-        const advance = this.input.wasPressed(" ") || this.input.wasPressed("enter") || this.input.wasPressed("e");
+        const advance = this.input.advancePressed();
         if (!advance) return;
 
         this.slideIndex++;

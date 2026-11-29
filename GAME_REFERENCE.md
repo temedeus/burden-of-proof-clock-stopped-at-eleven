@@ -37,7 +37,7 @@ When returning an edited copy to a coding agent, ask it to **map your edits to t
 | Furniture layout in a room | `src/data/rooms/<room_id>.json` — `furniture` |
 | Default examine text or confirm prompts | `src/data/furniture/*.json` — `description`, `confirmPrompt` |
 | Room atmosphere notes (authoring only, not shown in game) | `active.json` — `roomNarratives` |
-| Room display name (banner) | `src/engine/Game.ts` — `ROOM_DISPLAY_TITLES` |
+| Room display name (banner) | `src/data/rooms/<id>.json` — `title` |
 | Menu copy, victory text | `src/engine/Menu.ts`, `src/render/GameHud.ts` |
 
 **Does not map from this doc alone:** tile coordinates, sprite art, new puzzle mechanics, chase/victory logic, or new room/NPC types (those need schema, loaders, and possibly editor updates).

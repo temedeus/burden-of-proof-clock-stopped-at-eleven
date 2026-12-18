@@ -13,48 +13,19 @@ import { HUMANOID_NATIVE_H, HUMANOID_NATIVE_W } from "../assets/procedural/chara
 import { InteractionSystem } from "../systems/InteractionSystem";
 import { ClueSystem } from "../systems/ClueSystem";
 import { RoomTransitionService } from "../systems/RoomTransitionService";
-import { DIFFICULTY_CONFIG, MurdererChaseController, type Difficulty } from "../systems/MurdererChaseController";
+import { DIFFICULTY_CONFIG, type Difficulty } from "../systems/MurdererChaseController";
 import { ChaseField } from "../world/pathfinding";
-import { MurdererConfrontation } from "../systems/MurdererConfrontation";
-import { AtticScareChase, DEFAULT_LEDGER_SCARE_MONOLOGUE } from "../systems/AtticScareChase";
-import {
-    DiningFireCutscene,
-    DINING_FIRE_PANIC_LINE,
-    DINING_FIRE_WAKE_THOUGHT,
-    HEARTH_SHOVE_HINT,
-    diningHallDoorPosition,
-    diningHearthLandingPosition,
-    diningTableRetreatWaypoints,
-    getFireplaceHazardBounds,
-    playerNearFireplaceHazard
-} from "../systems/DiningFireCutscene";
-import {
-    AtticWindowCutscene,
-    ATTIC_WINDOW_SHOVE_HINT,
-    nearestAtticWindowLanding,
-    playerNearAtticWindow
-} from "../systems/AtticWindowCutscene";
+import { DiningFireDirector, DINING_FIRE_STAGE } from "./DiningFireDirector";
+import { CASE_STAGE } from "./caseStage";
+import { AtticWindowDirector } from "./AtticWindowDirector";
+import { FistFightDirector } from "./FistFightDirector";
+import { FinaleChaseDirector } from "./FinaleChaseDirector";
+import { StruggleDirector, type StruggleFinisher } from "./StruggleDirector";
+import { RoomScareDirector } from "./RoomScareDirector";
+import { VictoryDirector } from "./VictoryDirector";
 import { scareSounds } from "../audio/ScareSounds";
-import { drawBurningFigure, drawFireSpot, drawScorch } from "../render/fireEffects";
-import { drawDragGrip } from "../render/dragGrip";
-import {
-    computeDiningBurnLayout,
-    diningBurnActors,
-    drawDiningFloorDamage,
-    type DiningBurnLayout
-} from "../render/diningBurnDamage";
 import { furnitureActorFromInteractable, type DepthActor } from "../render/roomScene";
-import type { Interactable } from "../world/Interactable";
-import { BLOOD_CRATE_H, BLOOD_CRATE_W, drawCrateKey } from "../assets/procedural/bloodCrate";
-import { MurdererStruggle } from "../systems/MurdererStruggle";
-import { DoorBarricade } from "../systems/DoorBarricade";
-import { FIGHT_OUTRO_SECONDS, FistFight } from "../systems/FistFight";
-import { KitchenTableVault, planKitchenVault, VAULT_SHOUT } from "../systems/KitchenTableVault";
-import { drawFistFightScene } from "../render/fistFightScene";
-import { fightSounds } from "../audio/FightSounds";
-import { carriedDoorBarActor, doorBarActor, doorBarCenter } from "../render/doorBarDraw";
-import { BarDoorAnimation, facingTowardExit } from "../systems/BarDoorAnimation";
-import { VictorySequence } from "../systems/VictorySequence";
+import { crateKeyActors } from "../render/crateKeyDraw";
 import { SecretPassagePuzzle } from "../puzzles/SecretPassagePuzzle";
 import { CELLAR_SECRET, STUDY_SECRET } from "../puzzles/secretPassages";
 import { isExitUnlocked, isTransitionConfirm, runPuzzleConfirm, targetRoomFromTransitionConfirm } from "../puzzles/registry";
@@ -78,7 +49,6 @@ import { clueSounds } from "../audio/ClueSounds";
 import { pianoSounds } from "../audio/PianoSounds";
 import { harpSounds } from "../audio/HarpSounds";
 import { mooseSounds } from "../audio/MooseSounds";
-import { kitchenSounds } from "../audio/KitchenSounds";
 import { armorSounds } from "../audio/ArmorSounds";
 import { doorSounds } from "../audio/DoorSounds";
 import { ballroomSounds } from "../audio/BallroomSounds";
@@ -96,24 +66,15 @@ import {
     tickArmorCollapse
 } from "../world/armorCollapse";
 import { MooseLickGag } from "../systems/MooseLickGag";
-import {
-    KitchenPanSplash,
-    nearestKitchenStove,
-    PAN_SPLASH_FLIGHT,
-    PAN_SPLASH_STUN_MULTIPLIER,
-    STOVE_STRUGGLE_TITLE
-} from "../systems/KitchenPanSplash";
+import { STOVE_STRUGGLE_TITLE } from "../systems/KitchenPanSplash";
 import { drawMooseTongue, stuffedMooseMouth, STUFFED_MOOSE_H, STUFFED_MOOSE_W } from "../assets/procedural/stuffed_moose";
 import { extractSpokenLine, inferVoiceGender, talkSounds } from "../audio/TalkSounds";
 import {
     createRoomTitleBanner,
     drawAccusationBlink,
     drawActionHint,
-    drawDiningFireOverlay,
     drawMessageBox,
     drawRoomTitleBanner,
-    drawStruggleMeter,
-    drawVictoryOverlay,
     tickRoomTitleBanner,
     type RoomTitleBanner
 } from "../render/GameHud";
@@ -140,7 +101,6 @@ import {
     type SceneId,
     type SceneTriggers
 } from "../systems/scriptedScenes";
-import { CUFF_CLICK_TIMES } from "../render/arrestScene";
 import { drawDialogBubble, drawPanicBubble } from "../render/speechBubble";
 import { PLAYER_SPEAKER } from "../systems/dialogSpeakers";
 import { DialogController } from "./DialogController";
@@ -163,15 +123,7 @@ type GameState =
     | "barring_door"
     | "fist_fight";
 
-/** NPC `role` (npcs/*.json) of officers who can make the arrest. */
-const POLICE_ROLE = "Police";
 
-/** Ytte goads the detective into a fist fight the first time he corners them in a brawl room. */
-const FIST_FIGHT_TAUNT = CUTSCENE_TEXT.finale.fistFightTaunt;
-/** Rooms where Ytte stops to goad the detective into a brawl (once each), and how he goes down there. */
-const FIST_FIGHT_WON_TEXT = CUTSCENE_TEXT.finale.fistFightRooms;
-/** How long Ytte stays down after losing the fist fight. */
-const FIST_FIGHT_KO_SECONDS = 6;
 
 export type { Difficulty };
 
@@ -187,41 +139,79 @@ export class Game {
     private clueSystem = new ClueSystem();
     private interaction = new InteractionSystem(this.clueSystem, (id) => this.sceneComplete(id));
     private roomTransitions = new RoomTransitionService();
-    private murdererChase: MurdererChaseController;
-    private murdererConfrontation: MurdererConfrontation;
-    private atticScare: AtticScareChase;
-    private ledgerScare: AtticScareChase;
-    private roomScares: AtticScareChase[];
-    private diningFire = new DiningFireCutscene();
-    /** Cached scorch layout for the dining room after the fire (keyed by room object). */
-    private diningBurnCache: { room: Room; layout: DiningBurnLayout } | null = null;
+    private finale!: FinaleChaseDirector;
+    private scares!: RoomScareDirector;
+    private diningFire = new DiningFireDirector({
+        player: () => this.player,
+        rooms: () => this.rooms,
+        currentRoom: () => this.currentRoom,
+        cutToRoom: (room, banner) => {
+            this.currentRoom = room;
+            this.syncRoomAmbience();
+            if (banner) this.roomTitleBanner = createRoomTitleBanner(this.getRoomDisplayTitle(room.id));
+        },
+        getMurderer: () => this.getMurderer(),
+        murdererNpcId: () => this.getMurdererNpcId(),
+        murdererName: () => this.getMurdererName(),
+        getNPCById: (id) => this.getNPCById(id),
+        getRoomContainingNPC: (id) => this.getRoomContainingNPC(id),
+        moveNPCToRoom: (npc, room, x, y) => this.moveNPCToRoom(npc, room, x, y),
+        actionPressed: () => this.input.actionPressed(),
+        dialog: () => this.dialog,
+        setDialogPages: (text) => this.setDialogPages(text),
+        openCutsceneDialog: (text, speakerId) => this.openCutsceneDialog(text, speakerId),
+        onDragFinished: (murderer) => {
+            this.scares.ledger.markComplete();
+            this.hideCookAfterDiningScare(murderer);
+        },
+        onFinished: () => {
+            this.state = "playing";
+            this.autosave();
+        },
+        animTime: () => this.decorAnimTime
+    });
     /** Set by dev teleport: this session never writes saves. */
     private devStaged = false;
-    private atticWindow = new AtticWindowCutscene();
-    private murdererStruggle: MurdererStruggle;
-    /** Finale: the bar Ytte drops across the wine cellar door after his confession. */
-    private doorBarricade: DoorBarricade;
-    /** Ytte heaving the bar into place (cellar cutscene). */
-    private barDoorAnim = new BarDoorAnimation();
-    /** Finale-chase brawl (secret tunnel, dining room) — once per room; later catches are the usual struggle. */
-    private fistFight: FistFight;
-    /** Rooms whose brawl has been fought this chase. */
-    private fistFightsDone = new Set<string>();
-    private fistFightThudPlayed = false;
-    /** Ytte leaping a kitchen table to cut the detective off in the stove corridor (once per chase). */
-    private kitchenVault = new KitchenTableVault();
+    private atticWindow = new AtticWindowDirector({
+        getMurderer: () => this.getMurderer(),
+        murdererNpcId: () => this.getMurdererNpcId(),
+        dialog: () => this.dialog,
+        openCutsceneDialog: (text, speakerId) => this.openCutsceneDialog(text, speakerId),
+        stashMurderer: (murderer) => this.hideCookAfterDiningScare(murderer),
+        onFinished: (murderer) => {
+            if (murderer) {
+                this.scares.attic.resolveScare(murderer);
+                this.placeCookInKitchen(murderer);
+            } else {
+                this.scares.attic.markComplete();
+            }
+            this.cookHiddenAfterDiningScare = null;
+            this.state = "playing";
+            this.autosave();
+        }
+    });
+    private struggle!: StruggleDirector;
+    private fistFight: FistFightDirector;
     /** Chef Ytte is removed from the map after the dining scare until the attic scare ends. */
     private cookHiddenAfterDiningScare: NPC | null = null;
-    /** Set after the dining fireplace cutscene; changes mid-game cook dialog. */
-    private diningFireResolved = false;
-    /** Baroness home pose while temporarily moved into the dining fire aftermath. */
-    private baronessCutsceneHome: { roomId: string; x: number; y: number } | null = null;
     private lockedDoorHintUntil = 0;
     /** Hint for a story-locked door the player is at (e.g. the wine cellar). */
     private lockedExitHint: string | null = null;
     /** Edge-trigger for the rattle so it plays once per approach, not every frame. */
     private atLockedDoor = false;
-    private victory = new VictorySequence();
+    private victory = new VictoryDirector({
+        currentRoom: () => this.currentRoom,
+        getMurderer: () => this.getMurderer(),
+        murdererNpcId: () => this.getMurdererNpcId(),
+        getNPCById: (id) => this.getNPCById(id),
+        getRoomContainingNPC: (id) => this.getRoomContainingNPC(id),
+        moveNPCToRoom: (npc, room, x, y) => this.moveNPCToRoom(npc, room, x, y),
+        npcRole: (id) => this.content.npcs[id]?.role,
+        dialog: () => this.dialog,
+        onBegin: () => {
+            this.state = "victory";
+        }
+    });
     private studySecret = new SecretPassagePuzzle(STUDY_SECRET, (id) => this.rooms[id]);
     private cellarSecret = new SecretPassagePuzzle(CELLAR_SECRET, (id) => this.rooms[id]);
     private readonly secretPassages = [this.studySecret, this.cellarSecret];
@@ -229,10 +219,8 @@ export class Game {
     private state: GameState = "playing";
     private ballroomEggs = new BallroomEasterEggs();
     private mooseLick = new MooseLickGag();
-    private panSplash = new KitchenPanSplash();
     /** Distance field toward the player that chasers route along. */
     private chaseField: ChaseField;
-    private panSplashFallSign = 1;
     private mooseRect: { x: number; y: number; w: number; h: number } | null = null;
     private dialog: DialogController;
     private clueNotification: { clueId: string } | null = null;
@@ -268,15 +256,76 @@ export class Game {
         this.dialog = new DialogController(ctx);
         const difficulty = options?.difficulty ?? "medium";
         this.difficulty = difficulty;
-        this.murdererChase = new MurdererChaseController(difficulty);
         this.chaseField = new ChaseField(DIFFICULTY_CONFIG[difficulty].chaseRepathSeconds);
-        this.murdererConfrontation = new MurdererConfrontation();
-        this.atticScare = new AtticScareChase(difficulty, "attic");
-        this.ledgerScare = new AtticScareChase(difficulty, "dining", DEFAULT_LEDGER_SCARE_MONOLOGUE);
-        this.roomScares = [this.ledgerScare, this.atticScare];
-        this.murdererStruggle = new MurdererStruggle(difficulty);
-        this.doorBarricade = new DoorBarricade(difficulty);
-        this.fistFight = new FistFight(difficulty);
+        this.scares = new RoomScareDirector(difficulty, {
+            player: () => this.player,
+            rooms: () => this.rooms,
+            currentRoom: () => this.currentRoom,
+            getMurderer: () => this.getMurderer(),
+            murdererNpcId: () => this.getMurdererNpcId(),
+            getRoomContainingNPC: (id) => this.getRoomContainingNPC(id),
+            moveNPCToRoom: (npc, room, x, y) => this.moveNPCToRoom(npc, room, x, y),
+            unhideMurderer: (murderer) => {
+                if (this.cookHiddenAfterDiningScare !== murderer) return false;
+                this.cookHiddenAfterDiningScare = null;
+                return true;
+            },
+            returnMurdererFromAttic: (npc, room, x, y) => {
+                // After the dining fire he was hidden; leaving the attic returns him to the kitchen.
+                if (this.diningFire.resolved) {
+                    this.placeCookInKitchen(npc);
+                    return;
+                }
+                this.moveNPCToRoom(npc, room, x, y);
+            },
+            openDialog: (text) => this.openDialog(text),
+            dialog: () => this.dialog,
+            onMonologueEnded: () => {
+                this.state = "playing";
+            }
+        });
+        this.struggle = new StruggleDirector(difficulty, {
+            player: () => this.player,
+            currentRoom: () => this.currentRoom,
+            getMurderer: () => this.getMurderer(),
+            actionPressed: () => this.input.actionPressed(),
+            finishers: () => this.struggleFinishers,
+            onBegin: () => {
+                this.finale.barricade.cancelPry();
+                this.state = "struggling";
+            },
+            onLost: () => {
+                this.gameOverCause = "stabbed";
+                // The vignette starts now; the knife lands GAME_OVER_STAB_AT seconds in
+                scareSounds.playStab(GAME_OVER_STAB_AT);
+                this.onGameOver?.();
+            },
+            onShovedOff: () => {
+                this.state = "playing";
+            }
+        });
+        this.fistFight = new FistFightDirector(difficulty, {
+            player: () => this.player,
+            currentRoom: () => this.currentRoom,
+            getMurderer: () => this.getMurderer(),
+            actionPressed: () => this.input.actionPressed(),
+            dialog: () => this.dialog,
+            murdererSays: (text) => this.murdererSays(text),
+            onFightStarted: () => {
+                this.state = "fist_fight";
+            },
+            onLost: () => {
+                // Out on the floor — Ytte reaches for the knife after all
+                this.gameOverCause = "stabbed";
+                scareSounds.playStab(GAME_OVER_STAB_AT);
+                this.onGameOver?.();
+            },
+            onWon: (knockoutText) => {
+                this.state = "playing";
+                if (this.getMurderer()) this.struggle.meter.beginCatchCooldown();
+                this.openDialog(knockoutText);
+            }
+        });
         this.onMenuRequest = options?.onMenuRequest;
         this.onGameOver = options?.onGameOver;
         this.onVictoryComplete = options?.onVictoryComplete;
@@ -295,20 +344,40 @@ export class Game {
         if (resolved) {
             this.activeStory = resolved;
             this.clueCatalog = buildClueCatalog(this.activeStory.casePacket.generatedClues);
-            this.murdererConfrontation = new MurdererConfrontation(
-                this.activeStory.casePacket.culpritConfrontationMonologue
-            );
             applyStoryToRooms(this.rooms, this.activeStory.casePacket, {
                 hasClue: (id) => this.clueSystem.hasClue(id)
             });
         }
+
+        this.finale = new FinaleChaseDirector(difficulty, this.activeStory?.casePacket.culpritConfrontationMonologue, {
+            player: () => this.player,
+            rooms: () => this.rooms,
+            currentRoom: () => this.currentRoom,
+            getMurderer: () => this.getMurderer(),
+            actionHeld: () => this.input.actionHeld(),
+            struggle: () => this.struggle.meter,
+            dialog: () => this.dialog,
+            openDialog: (text) => this.openDialog(text),
+            murdererSays: (text) => this.murdererSays(text),
+            moveNPCToRoom: (npc, room, x, y) => this.moveNPCToRoom(npc, room, x, y),
+            setMode: (mode) => {
+                this.state = mode;
+            },
+            beginStruggle: (murderer) => this.struggle.begin(murderer),
+            tryBrawl: (murderer) => {
+                if (!this.fistFight.wantsBrawlIn(this.currentRoom.id)) return false;
+                this.fistFight.taunt(murderer);
+                return true;
+            },
+            animTime: () => this.decorAnimTime
+        });
 
         this.loadNPCs();
         for (const passage of this.secretPassages) passage.applyDoorState();
 
         spriteLoader.load().catch((err) => console.error("Failed to load spritesheet:", err));
 
-        this.currentRoom = this.rooms.hall;
+        this.currentRoom = this.rooms[CASE_STAGE.startRoomId];
         this.syncRoomAmbience();
         const hallCx = Math.floor(this.currentRoom.map.width / 2);
         const hallCy = Math.floor(this.currentRoom.map.height / 2);
@@ -318,7 +387,7 @@ export class Game {
         if (this.activeStory) {
             this.roomTitleBanner = createRoomTitleBanner(this.activeStory.title);
         } else {
-            this.roomTitleBanner = createRoomTitleBanner(this.getRoomDisplayTitle("hall"));
+            this.roomTitleBanner = createRoomTitleBanner(this.getRoomDisplayTitle(CASE_STAGE.startRoomId));
         }
     }
 
@@ -337,27 +406,27 @@ export class Game {
         { isComplete(): boolean; isActive(): boolean; setComplete(done: boolean): void; start(): void }
     > = {
         ledger_scare: {
-            isComplete: () => this.ledgerScare.complete,
-            isActive: () => this.ledgerScare.active,
+            isComplete: () => this.scares.ledger.complete,
+            isActive: () => this.scares.ledger.active,
             setComplete: (done) => {
-                this.ledgerScare.complete = done;
+                this.scares.ledger.complete = done;
             },
-            start: () => this.ledgerScare.armAfterDialog()
+            start: () => this.scares.ledger.armAfterDialog()
         },
         attic_scare: {
-            isComplete: () => this.atticScare.complete,
-            isActive: () => this.atticScare.active,
+            isComplete: () => this.scares.attic.complete,
+            isActive: () => this.scares.attic.active,
             setComplete: (done) => {
-                this.atticScare.complete = done;
+                this.scares.attic.complete = done;
             },
-            start: () => this.atticScare.armAfterDialog()
+            start: () => this.scares.attic.armAfterDialog()
         },
         confrontation: {
-            isComplete: () => this.murdererConfrontation.complete,
-            isActive: () => this.murdererConfrontation.active,
+            isComplete: () => this.finale.confrontation.complete,
+            isActive: () => this.finale.confrontation.active,
             setComplete: (done) => {
-                this.murdererConfrontation.complete = done;
-                this.murdererConfrontation.active = false;
+                this.finale.confrontation.complete = done;
+                this.finale.confrontation.active = false;
             },
             start: () => this.startMurdererConfrontation()
         }
@@ -385,7 +454,7 @@ export class Game {
         // Mid-scene saves would resume outside the scene; keep the save from the clue pickup.
         if (SCENE_IDS.some((id) => this.scenes[id].isActive())) return false;
         // Same for the finale chase: Continue replays the confrontation from the weapon pickup.
-        if (this.murdererChase.accusedMurderer) return false;
+        if (this.finale.loose) return false;
         return (
             this.state === "playing" ||
             this.state === "interacting" ||
@@ -414,9 +483,9 @@ export class Game {
             discoveredClueIds: this.clueSystem.getAllClues(),
             studySecretRevealed: this.studySecret.revealed,
             cellarSecretRevealed: this.cellarSecret.revealed,
-            diningFireResolved: this.diningFireResolved,
+            diningFireResolved: this.diningFire.resolved,
             completedScenes: SCENE_IDS.filter((id) => this.sceneComplete(id)),
-            accusedMurderer: this.murdererChase.accusedMurderer,
+            accusedMurderer: this.finale.loose,
             cookHiddenAfterDiningScare: this.cookHiddenAfterDiningScare != null,
             brokenAtticWindowIds: getBrokenAtticWindowIds(),
             armorCollapsed: isArmorCollapsed(),
@@ -439,54 +508,6 @@ export class Game {
         if (this.devStaged || !this.canAutosave()) return;
         const snap = this.snapshotSave();
         if (snap) saveGame(snap);
-    }
-
-    /** The iron key on the stained crate's nail, shown until the player takes it. */
-    private crateKeyActor(): DepthActor[] {
-        const room = this.currentRoom;
-        if (this.clueSystem.hasClue("cellar_evidence")) return [];
-        const crate = room.interactables.find((o) => o.id === "blood_crate");
-        if (!crate) return [];
-        const size = { width: room.map.width, height: room.map.height };
-        const actor = furnitureActorFromInteractable(crate, () => 0, size);
-        const rect = actor.drawRect;
-        const sx = rect.w / BLOOD_CRATE_W;
-        const sy = rect.h / BLOOD_CRATE_H;
-        return [
-            {
-                y: actor.y + actor.height + 0.5,
-                height: 0,
-                render: (c: CanvasRenderingContext2D) => {
-                    const t = this.decorAnimTime;
-                    c.save();
-                    c.translate(rect.x, rect.y);
-                    c.scale(sx, sy);
-                    drawCrateKey(c, 0, 0, Math.sin(t * 1.3) * 0.8, t % 5 < 0.25);
-                    c.restore();
-                }
-            }
-        ];
-    }
-
-    /**
-     * Permanent fire damage in the dining room once the fire is over: scorch
-     * marks, burned tablecloth and rug, soot on the fireplace and ceiling.
-     */
-    private diningBurnDamage(): { floor: (c: CanvasRenderingContext2D) => void; actors: DepthActor[] } | null {
-        const room = this.currentRoom;
-        if (room.id !== "dining" || !this.diningFireResolved || this.diningFire.active) return null;
-        if (this.diningBurnCache?.room !== room) {
-            this.diningBurnCache = { room, layout: computeDiningBurnLayout(room) };
-        }
-        const layout = this.diningBurnCache.layout;
-        const size = { width: room.map.width, height: room.map.height };
-        const fireplaceRect = layout.fireplace
-            ? furnitureActorFromInteractable(layout.fireplace, () => 0, size).drawRect
-            : null;
-        return {
-            floor: (c) => drawDiningFloorDamage(c, layout, room.map.width * TILE_SIZE),
-            actors: diningBurnActors(layout, fireplaceRect)
-        };
     }
 
     /**
@@ -512,7 +533,7 @@ export class Game {
             player: { x: 0, y: 0, facing: "down" }
         });
         // Saves never resume mid-chase, so the hunt is switched on after loading
-        if (f.finaleChase) this.murdererChase.accusedMurderer = true;
+        if (f.finaleChase) this.finale.chase.accusedMurderer = true;
         if (moment.enterFrom) return this.placePlayerEnteringFrom(moment.enterFrom);
         return moment.trigger ? this.placePlayerAtTrigger(moment.trigger) : false;
     }
@@ -614,7 +635,7 @@ export class Game {
             this.cellarSecret.applyRevealedFromSave();
         }
 
-        this.diningFireResolved = save.diningFireResolved;
+        this.diningFire.resolved = save.diningFireResolved;
         for (const id of SCENE_IDS) this.scenes[id].setComplete(completed.has(id));
 
         setBrokenAtticWindows(save.brokenAtticWindowIds);
@@ -712,10 +733,6 @@ export class Game {
     }
 
     /** Officers can end the finale chase and keep calm while the murderer hunts. */
-    private isPolice(npcId: string): boolean {
-        return this.content.npcs[npcId]?.role === POLICE_ROLE;
-    }
-
     /** Murderer's display name, restored after hooded disguises. */
     private getMurdererName(): string {
         return this.content.npcs[this.getMurdererNpcId()]?.name ?? "???";
@@ -729,7 +746,7 @@ export class Game {
         const ids = new Set<string>();
         if (this.studySecret.revealed) ids.add("study_secret");
         if (this.cellarSecret.revealed) ids.add("cellar_secret");
-        if (this.clueSystem.hasClue("cellar_evidence")) ids.add("wine_cellar_door");
+        if (this.clueSystem.hasClue(CASE_STAGE.cellarEvidenceClueId)) ids.add(CASE_STAGE.cellarDoorUnlockId);
         return ids;
     }
 
@@ -863,102 +880,24 @@ export class Game {
         this.dialog.runCloseCallbacks();
         // A queued follow-up (moose lick, brawl) took over the screen
         if (this.state !== "playing") return;
-        const armed = this.roomScares.find((s) => s.armed);
-        if (armed) this.beginRoomScare(armed);
-    }
-
-    private beginRoomScare(scare: AtticScareChase): void {
-        const { roomId } = scare;
-        if (scare.complete || scare.active) {
-            scare.armed = false;
-            return;
-        }
-        if (this.currentRoom.id !== roomId) {
-            scare.armed = false;
-            return;
-        }
-
-        const murderer = this.getMurderer();
-        const scareRoom = this.rooms[roomId];
-        if (!murderer || !scareRoom) {
-            scare.armed = false;
-            return;
-        }
-
-        // Pull Ytte out of post-dining hiding so the attic scare can spawn him.
-        const wasHidden = this.cookHiddenAfterDiningScare === murderer;
-        if (wasHidden) {
-            this.cookHiddenAfterDiningScare = null;
-        }
-
-        // After dining fire he returns to the kitchen when the attic scare ends.
-        const homeRoom = wasHidden
-            ? this.rooms.kitchen ?? null
-            : this.getRoomContainingNPC(this.getMurdererNpcId());
-        scare.start(murderer, scareRoom, homeRoom, (npc, room, x, y) =>
-            this.moveNPCToRoom(npc, room, x, y)
-        );
-        this.openDialog(scare.getCurrentLine());
-        talkSounds.startDialogue("male", extractSpokenLine(scare.getCurrentLine(), "???"));
-    }
-
-    private isRoomLockedByScare(): boolean {
-        return this.roomScares.some((s) => s.locksRoom(this.currentRoom.id));
-    }
-
-    private playerNearRoomEdge(): boolean {
-        const { map } = this.currentRoom;
-        const margin = TILE_SIZE * 2.5;
-        return (
-            this.player.x < margin ||
-            this.player.y < margin ||
-            this.player.x + this.player.width > map.width * TILE_SIZE - margin ||
-            this.player.y + this.player.height > map.height * TILE_SIZE - margin
-        );
-    }
-
-    private advanceRoomScareMonologue(scare: AtticScareChase): void {
-        const result = scare.advanceMonologue();
-        if (result === "continue") {
-            this.openDialog(scare.getCurrentLine());
-            talkSounds.startDialogue("male", extractSpokenLine(scare.getCurrentLine(), "???"));
-            return;
-        }
-
-        talkSounds.stopDialogue();
-        this.dialog.clear();
-        this.state = "playing";
+        this.scares.beginArmed();
     }
 
     /** Finale chase persists across rooms; attic scare ends when you leave. Dining scare cannot be escaped. */
     private handleMurdererAfterRoomChange(): void {
-        this.panSplash.stop();
+        this.finale.leaveRoom();
         this.chaseField.reset();
-        this.kitchenVault.cancel();
         const murderer = this.getMurderer();
         if (!murderer) return;
         murderer.renderOffsetX = 0;
         murderer.renderOffsetY = 0;
 
-        if (this.atticScare.active) {
-            // After the dining fire he was hidden; leaving the attic returns him to the kitchen.
-            this.atticScare.endScare(murderer, this.rooms, (npc, room, x, y) => {
-                if (this.diningFireResolved) {
-                    this.placeCookInKitchen(npc);
-                    return;
-                }
-                this.moveNPCToRoom(npc, room, x, y);
-            });
+        if (this.scares.leaveRoom(murderer)) {
             this.cookHiddenAfterDiningScare = null;
             return;
         }
 
-        if (this.murdererChase.accusedMurderer) {
-            // Stunned or mid-chase — reset and respawn into the new room as usual
-            murderer.clearStun();
-            this.murdererChase.startMurdererChase(murderer);
-            this.murdererChase.scheduleSpawnAfterRoomChange(this.player);
-        }
+        this.finale.followIntoRoom(murderer);
     }
 
     private getClueAssignmentHint(clueId: string): string {
@@ -975,7 +914,7 @@ export class Game {
         }
         this.clueSystem.addClue(clueId);
         this.refreshStoryState();
-        if (clueId === "smuggling_documents") {
+        if (clueId === CASE_STAGE.safeClueId) {
             this.restoreCookAfterSafeOpened();
         }
         clueSounds.playFound();
@@ -1054,16 +993,16 @@ export class Game {
     }
 
     private placeCookInKitchen(cook: NPC): void {
-        const kitchen = this.rooms.kitchen;
+        const kitchen = this.rooms[CASE_STAGE.kitchenRoomId];
         if (!kitchen) return;
-        const placement = this.content.rooms.kitchen?.npcs?.find((n) => n.npcId === cook.id);
+        const placement = this.content.rooms[CASE_STAGE.kitchenRoomId]?.npcs?.find((n) => n.npcId === cook.id);
         const x = (placement ? resolveNpcPlacementTile(placement.x, kitchen.map.width) : 8) * TILE_SIZE;
         const y = (placement ? resolveNpcPlacementTile(placement.y, kitchen.map.height) : 7) * TILE_SIZE;
         cook.clearStun();
         cook.setChasing(false);
         cook.setFleeing(false);
         cook.setSwingingKnife(false);
-        cook.setSpriteName(this.atticScare.complete ? "worker_man_bandaged" : "worker_man");
+        cook.setSpriteName(this.scares.attic.complete ? CASE_STAGE.cookBandagedSprite : CASE_STAGE.cookSprite);
         cook.setName(this.getMurdererName());
         cook.setShowNameLabel(true);
         this.moveNPCToRoom(cook, kitchen, x, y);
@@ -1074,804 +1013,66 @@ export class Game {
         this.cookHiddenAfterDiningScare = null;
         if (!cook) return;
         // Already back after attic — nothing to do.
-        if (this.getRoomContainingNPC(cook.id)?.id === "kitchen") return;
+        if (this.getRoomContainingNPC(cook.id)?.id === CASE_STAGE.kitchenRoomId) return;
         this.placeCookInKitchen(cook);
     }
 
     private startMurdererConfrontation(): void {
-        if (this.murdererConfrontation.complete || this.murdererConfrontation.active) return;
         const trigger = this.sceneTriggers.confrontation;
         if (!trigger || !this.clueSystem.hasClue(trigger)) return;
+        this.finale.startConfrontation();
+    }
 
-        const murderer = this.getMurderer();
-        if (!murderer) return;
-
-        this.murdererConfrontation.start(murderer, this.currentRoom, (npc, room, x, y) =>
-            this.moveNPCToRoom(npc, room, x, y)
-        );
-        this.openDialog(this.murdererConfrontation.getCurrentLine());
+    /** Open `text` as the murderer's spoken line. */
+    private murdererSays(text: string): void {
+        this.openDialog(text);
         const npcCfg = this.content.npcs[this.getMurdererNpcId()];
         talkSounds.startDialogue(
             inferVoiceGender(this.getMurdererNpcId(), npcCfg?.spriteName),
-            extractSpokenLine(this.murdererConfrontation.getCurrentLine(), this.getMurdererName())
+            extractSpokenLine(text, this.getMurdererName())
         );
     }
 
-    private advanceMurdererConfrontation(): void {
-        const advance = this.murdererConfrontation.advance();
-        if (advance === "continue") {
-            this.openDialog(this.murdererConfrontation.getCurrentLine());
-            const npcCfg = this.content.npcs[this.getMurdererNpcId()];
-            talkSounds.startDialogue(
-                inferVoiceGender(this.getMurdererNpcId(), npcCfg?.spriteName),
-                extractSpokenLine(this.murdererConfrontation.getCurrentLine(), this.getMurdererName())
-            );
-            return;
-        }
-
-        talkSounds.stopDialogue();
-        this.dialog.clear();
-        const murderer = this.getMurderer();
-        const exit = this.currentRoom.exits.find((e) => !e.interactionOnly);
-        if (!murderer || !exit) {
-            this.beginFinaleChase();
-            return;
-        }
-        // He bars the cellar door before the chase begins
-        this.startBarDoor(murderer, exit);
-        this.state = "barring_door";
-    }
-
-    private beginFinaleChase(): void {
-        this.murdererChase.triggerAccusation();
-        this.openDialog(CUTSCENE_TEXT.finale.chaseStart);
-    }
-
-    private startBarDoor(murderer: NPC, exit: DoorExit): void {
-        murderer.setChasing(false);
-        murderer.setSwingingKnife(false);
-        murderer.setFacing(facingTowardExit(exit, this.currentRoom.map.width, this.currentRoom.map.height));
-        this.barDoorAnim.start(this.currentRoom.id, exit);
-    }
-
-    /** Advance Ytte barring the door; true once he is done and turns on the detective. */
-    private tickBarDoor(dt: number): boolean {
-        const exit = this.barDoorAnim.exit;
-        const roomId = this.barDoorAnim.roomId;
-        const tick = this.barDoorAnim.tick(dt);
-        this.getMurderer()?.setHeavingOverhead(this.barDoorAnim.armsUp);
-        if (tick.slam && exit && roomId) {
-            this.doorBarricade.place(roomId, exit);
-            doorSounds.playBarSlam();
-        }
-        if (!tick.done) return false;
-        this.barDoorAnim.stop();
-        const murderer = this.getMurderer();
-        if (murderer) {
-            murderer.setHeavingOverhead(false);
-            // Turns from the door to glare at the detective
-            const dx = this.player.x - murderer.x;
-            const dy = this.player.y - murderer.y;
-            murderer.setFacing(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
-        }
-        return true;
-    }
-
-    private updateBarringDoor(dt: number): void {
-        if (this.tickBarDoor(dt)) {
-            this.state = "playing";
-            this.beginFinaleChase();
-        }
-    }
-
-    /** The plank in Ytte's hands while he heaves it up and slams it across the door. */
-    private carriedBarActors(): DepthActor[] {
-        const exit = this.barDoorAnim.exit;
-        const murderer = this.getMurderer();
-        if (!this.barDoorAnim.carrying || !exit || !murderer || this.barDoorAnim.roomId !== this.currentRoom.id) {
-            return [];
-        }
-        const box = murderer.getSpriteBox();
-        const handX = box.x + box.w / 2;
-        const handY = box.y + box.h * this.barDoorAnim.carryHeight;
-        const slot = doorBarCenter(this.currentRoom, exit);
-        const t = this.barDoorAnim.dropT;
-        const x = handX + (slot.x - handX) * t;
-        const y = handY + (slot.y - handY) * t;
-        // Sorted over Ytte's sprite: it is in his hands
-        return [carriedDoorBarActor(this.currentRoom, exit, x, y, t, murderer.y + murderer.height + 1)];
-    }
-
-    /** Ytte stops in the tunnel to goad the detective; the fight starts when the taunt is dismissed. */
-    private tauntIntoFistFight(murderer: NPC): void {
-        murderer.setChasing(false);
-        murderer.setSwingingKnife(false);
-        const dx = this.player.x - murderer.x;
-        const dy = this.player.y - murderer.y;
-        murderer.setFacing(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
-        this.openDialog(FIST_FIGHT_TAUNT);
-        this.dialog.whenClosed(() => this.beginFistFight());
-        const npcCfg = this.content.npcs[this.getMurdererNpcId()];
-        talkSounds.startDialogue(
-            inferVoiceGender(this.getMurdererNpcId(), npcCfg?.spriteName),
-            extractSpokenLine(FIST_FIGHT_TAUNT, this.getMurdererName())
-        );
-    }
-
-    private beginFistFight(): void {
-        this.fistFightThudPlayed = false;
-        this.fistFight.start();
-        this.state = "fist_fight";
-    }
-
-    private updateFistFight(dt: number): void {
-        const fight = this.fistFight;
-        if (this.input.actionPressed()) {
-            const event = fight.press();
-            if (event === "dodge" || (event && fight.ducked)) fightSounds.playWhoosh();
-            if (event === "hit_ytte") {
-                fightSounds.playPunch(fight.result === "won");
-                // Knockout blow: the slow-motion "ooaargghhh"
-                if (fight.result === "won") fightSounds.playSlowMoGroan();
+    /** Special ways to win a struggle, checked in order (see `StruggleFinisher`). */
+    private readonly struggleFinishers: readonly StruggleFinisher[] = [
+        {
+            title: "Into the fire!",
+            applies: () => this.scares.hearthShoveReady(),
+            run: (murderer) => {
+                this.diningFire.begin(murderer);
+                this.state = "cutscene";
+                return true;
             }
-            else if (event === "chip_ytte") fightSounds.playBlock();
-        }
-        for (const event of fight.tick(dt)) {
-            if (event === "hit_player") fightSounds.playPunch(true);
-            else if (event === "chip_player") fightSounds.playBlock();
-        }
-        if (fight.result === "ongoing") return;
-
-        if (!this.fistFightThudPlayed && fight.outroTime >= FIGHT_OUTRO_SECONDS * 0.4) {
-            this.fistFightThudPlayed = true;
-            fightSounds.playThud();
-        }
-        if (fight.outroTime < FIGHT_OUTRO_SECONDS) return;
-
-        fight.stop();
-        if (fight.result === "lost") {
-            // Out on the floor — Ytte reaches for the knife after all
-            this.gameOverCause = "stabbed";
-            scareSounds.playStab(GAME_OVER_STAB_AT);
-            this.onGameOver?.();
-            return;
-        }
-
-        this.fistFightsDone.add(this.currentRoom.id);
-        this.state = "playing";
-        const murderer = this.getMurderer();
-        if (murderer) {
-            murderer.stun(FIST_FIGHT_KO_SECONDS, murderer.x >= this.player.x ? 1 : -1);
-            this.murdererStruggle.beginCatchCooldown();
-        }
-        // Brawls only start in a listed room; fall back to the first knockout line
-        this.openDialog(FIST_FIGHT_WON_TEXT[this.currentRoom.id] ?? Object.values(FIST_FIGHT_WON_TEXT)[0] ?? "");
-    }
-
-    /** Ytte vaulting a kitchen table to land in the stove corridor ahead of the detective. */
-    private updateKitchenVault(dt: number): void {
-        const vault = this.kitchenVault;
-        const murderer = this.getMurderer();
-        const wasActive = vault.active;
-        const plan = vault.plan;
-        const tick = vault.tick(dt);
-        if (!murderer) return;
-
-        if (wasActive && plan) {
-            const offset = vault.offset();
-            murderer.renderOffsetX = offset.x;
-            murderer.renderOffsetY = offset.y;
-            if (tick.landed) {
-                murderer.x = plan.toX;
-                murderer.y = plan.toY;
-                murderer.renderOffsetX = 0;
-                murderer.renderOffsetY = 0;
-                murderer.setFacing(this.player.x < murderer.x ? "left" : "right");
-                fightSounds.playThud();
+        },
+        {
+            title: "Out the window!",
+            applies: () => this.scares.windowShoveReady(),
+            run: (murderer) => {
+                this.atticWindow.begin(murderer);
+                this.state = "cutscene";
+                return true;
             }
-            if (tick.resume) {
-                this.murdererChase.startMurdererChase(murderer);
-            } else if (
-                !vault.airborne &&
-                this.murdererStruggle.canCatch() &&
-                this.murdererChase.npcOverlapsPlayer(this.player, murderer)
-            ) {
-                // Barring the corridor while he glares — running into him is a catch
-                vault.finish();
-                this.beginStruggle(murderer);
-            }
-            return;
+        },
+        {
+            title: STOVE_STRUGGLE_TITLE,
+            applies: () => this.finale.stoveInReach() !== null,
+            shoveFirst: true,
+            run: (murderer, fallSign) => this.finale.tryPanSplash(murderer, fallSign)
         }
-
-        if (vault.used || this.currentRoom.id !== "kitchen" || !this.murdererChase.accusedMurderer) return;
-        if (!murderer.isChasing() || murderer.isStunned() || !this.currentRoom.npcs.includes(murderer)) return;
-        const next = planKitchenVault(this.currentRoom, murderer, this.player, this.player.speed);
-        if (!next) return;
-        murderer.setChasing(false);
-        murderer.setFacing("up");
-        vault.start(next);
-        fightSounds.playWhoosh();
-    }
-
-    /** "Going somewhere, Detective?" over Ytte after his table vault. */
-    private vaultShoutActors(): DepthActor[] {
-        const murderer = this.getMurderer();
-        if (this.kitchenVault.shoutRemaining <= 0 || !murderer || !this.currentRoom.npcs.includes(murderer)) return [];
-        const box = murderer.getSpriteBox();
-        const roomW = this.currentRoom.map.width * TILE_SIZE;
-        const tipY = Math.max(30, box.y - 20);
-        return [
-            {
-                y: box.y,
-                height: box.h,
-                render: (c) => drawPanicBubble(c, VAULT_SHOUT, box.x + box.w / 2, tipY, this.decorAnimTime, 2, roomW - 2)
-            }
-        ];
-    }
-
-    private beginStruggle(murderer: NPC): void {
-        talkSounds.stopDialogue();
-        murderer.setChasing(false);
-        this.murdererStruggle.start();
-        this.doorBarricade.cancelPry();
-        this.state = "struggling";
-    }
-
-    private updateStruggle(dt: number): void {
-        if (this.input.actionPressed()) {
-            this.murdererStruggle.press();
-        }
-
-        const result = this.murdererStruggle.tick(dt);
-        if (result === "fail") {
-            this.gameOverCause = "stabbed";
-            // The vignette starts now; the knife lands GAME_OVER_STAB_AT seconds in
-            scareSounds.playStab(GAME_OVER_STAB_AT);
-            this.onGameOver?.();
-            return;
-        }
-        if (result === "success") {
-            const murderer = this.getMurderer();
-            if (murderer) {
-                if (
-                    this.ledgerScare.locksRoom(this.currentRoom.id) &&
-                    playerNearFireplaceHazard(
-                        this.player,
-                        this.player.width,
-                        this.player.height,
-                        this.currentRoom
-                    )
-                ) {
-                    this.beginDiningFireCutscene(murderer);
-                    return;
-                }
-                if (
-                    this.atticScare.locksRoom(this.currentRoom.id) &&
-                    playerNearAtticWindow(this.player, this.player.width, this.player.height)
-                ) {
-                    this.beginAtticWindowCutscene(murderer);
-                    return;
-                }
-                const fallSign = this.shoveMurdererAway(murderer);
-                if (this.beginPanSplash(murderer, fallSign)) return;
-                murderer.stun(this.murdererStruggle.stunSeconds, fallSign);
-                this.murdererStruggle.beginCatchCooldown();
-            }
-            this.state = "playing";
-        }
-    }
-
-    /** Shoved-off Ytte staggers while the detective grabs the stove's pot and douses him. */
-    private beginPanSplash(murderer: NPC, fallSign: number): boolean {
-        const stove = this.stoveInReachForPanSplash();
-        if (!stove) return false;
-        const map = this.currentRoom.map;
-        const drawRect = furnitureActorFromInteractable(stove, () => 0, {
-            width: map.width,
-            height: map.height,
-            tileAt: (x, y) => map.getTile(x, y)
-        }).drawRect;
-        this.panSplash.start(this.player, murderer, stove, drawRect, map, this.currentRoom.npcs);
-        this.panSplashFallSign = fallSign;
-        this.state = "pan_splash";
-        return true;
-    }
-
-    private updatePanSplash(dt: number): void {
-        const tick = this.panSplash.update(dt, this.player);
-        if (tick.throwStarted) kitchenSounds.playPanSplash(PAN_SPLASH_FLIGHT);
-        if (!tick.landed) return;
-        const murderer = this.getMurderer();
-        if (murderer) {
-            murderer.stun(this.murdererStruggle.stunSeconds * PAN_SPLASH_STUN_MULTIPLIER, this.panSplashFallSign);
-            this.murdererStruggle.beginCatchCooldown();
-        }
-        this.state = "playing";
-    }
-
-    private beginAtticWindowCutscene(murderer: NPC): void {
-        talkSounds.stopDialogue();
-        murderer.clearStun();
-        murderer.clearCutscenePose();
-        murderer.setChasing(false);
-        murderer.setFleeing(false);
-        murderer.setSwingingKnife(false);
-        murderer.setShowNameLabel(false);
-
-        const landing = nearestAtticWindowLanding(
-            murderer.x,
-            murderer.y,
-            murderer.width,
-            murderer.height
-        );
-        const fallSign = landing.x + murderer.width / 2 >= murderer.x + murderer.width / 2 ? 1 : -1;
-
-        this.atticWindow.start(
-            murderer.x,
-            murderer.y,
-            landing.x,
-            landing.y,
-            landing.tileX,
-            fallSign
-        );
-        this.state = "cutscene";
-        this.dialog.clear();
-    }
-
-    private hideMurdererDuringAtticCrash(murderer: NPC): void {
-        for (const room of Object.values(this.rooms)) {
-            const idx = room.npcs.indexOf(murderer);
-            if (idx >= 0) {
-                room.npcs.splice(idx, 1);
-                break;
-            }
-        }
-        murderer.clearStun();
-        murderer.clearCutscenePose();
-        murderer.setChasing(false);
-        murderer.setFleeing(false);
-        murderer.setSwingingKnife(false);
-        this.cookHiddenAfterDiningScare = murderer;
-    }
-
-    private completeAtticWindowCutscene(): void {
-        const murderer = this.getMurderer();
-        if (murderer) {
-            this.atticScare.resolveScare(murderer);
-            this.placeCookInKitchen(murderer);
-        } else {
-            this.atticScare.markComplete();
-        }
-        this.cookHiddenAfterDiningScare = null;
-        this.atticWindow.reset();
-        talkSounds.stopDialogue();
-        this.dialog.clear();
-        this.state = "playing";
-        this.autosave();
-    }
-
-    private updateAtticWindowCutscene(dt: number): void {
-        const murderer = this.getMurderer();
-        if (murderer && this.atticWindow.phase === "throw") {
-            const pose = this.atticWindow.throwPose();
-            murderer.x = pose.x;
-            murderer.y = pose.y;
-            murderer.cutsceneScale = pose.scale;
-            murderer.cutsceneAlpha = pose.alpha;
-            murderer.cutsceneTilt = pose.tilt;
-        }
-
-        const tick = this.atticWindow.tick(dt);
-        if (tick.playCrash) {
-            scareSounds.playWindowCrash();
-            scareSounds.playArgh();
-        }
-        if (tick.hideMurderer && murderer) {
-            this.hideMurdererDuringAtticCrash(murderer);
-        }
-        if (tick.openCry) {
-            this.openCutsceneDialog(DINING_FIRE_PANIC_LINE, this.getMurdererNpcId());
-        }
-        if (tick.clearCry) {
-            talkSounds.stopDialogue();
-            this.dialog.clear();
-        }
-        if (tick.finished) {
-            this.completeAtticWindowCutscene();
-        }
-    }
-
-    private beginDiningFireCutscene(murderer: NPC): void {
-        talkSounds.stopDialogue();
-        murderer.clearStun();
-        murderer.setChasing(false);
-        murderer.setFleeing(false);
-        murderer.setSwingingKnife(false);
-
-        const landing = diningHearthLandingPosition(
-            this.currentRoom,
-            murderer.width,
-            murderer.height
-        );
-        const toX = landing?.x ?? murderer.x;
-        const toY = landing?.y ?? murderer.y - TILE_SIZE * 2;
-        const fallSign = toX + murderer.width / 2 >= murderer.x + murderer.width / 2 ? 1 : -1;
-        murderer.stun(0.7, fallSign);
-
-        this.diningFire.startThrow(murderer.x, murderer.y, toX, toY);
-        this.state = "cutscene";
-        this.dialog.clear();
-    }
-
-    private placeDiningFireDrag(): void {
-        const dining = this.rooms.dining;
-        const murderer = this.getMurderer();
-        if (!dining || !murderer) return;
-
-        // Stay collapsed where the retreat ended; Ytte appears unmasked beside the player.
-        this.player.isMoving = false;
-        this.player.cutsceneFall = 1;
-        this.player.facing = "down";
-
-        // Unmasked, grinning: he only saves the detective because the baroness is watching
-        murderer.setSpriteName("worker_man_grin");
-        murderer.setName(this.getMurdererName());
-        murderer.setShowNameLabel(true);
-        murderer.clearStun();
-        murderer.clearCutscenePose();
-        murderer.x = this.player.x + this.player.width * 0.55;
-        murderer.y = this.player.y - TILE_SIZE * 0.15;
-        this.moveNPCToRoom(murderer, dining, murderer.x, murderer.y);
-
-        const baroness = this.getNPCById("baroness");
-        if (baroness) {
-            const home = this.getRoomContainingNPC("baroness");
-            if (home && !this.baronessCutsceneHome) {
-                this.baronessCutsceneHome = { roomId: home.id, x: baroness.x, y: baroness.y };
-            }
-            const door = diningHallDoorPosition(dining, baroness.width);
-            // Enter from the hall door, a step into the room.
-            this.moveNPCToRoom(
-                baroness,
-                dining,
-                door.x - TILE_SIZE * 1.5,
-                door.y - TILE_SIZE * 0.5
-            );
-        }
-
-        // Drag into the hall door (west along the south wall from the collapse spot).
-        const door = diningHallDoorPosition(dining, this.player.width);
-        this.diningFire.beginDrag(
-            this.player.x,
-            this.player.y,
-            murderer.x,
-            murderer.y,
-            door.x,
-            door.y
-        );
-        // Take hold on the door side of the detective, grinning out at us
-        const lead = this.diningFire.dragYttePosition(this.player.width);
-        murderer.x = lead.x;
-        murderer.y = lead.y;
-        murderer.setFacing("down");
-
-        this.currentRoom = dining;
-        this.syncRoomAmbience();
-    }
-
-    private placeDiningFireWake(): void {
-        const guest = this.rooms.guest_room_a;
-        if (!guest) return;
-
-        this.player.cutsceneFall = 0;
-        this.player.isMoving = false;
-
-        const bed = guest.interactables.find((obj) => obj.id === "guest_bed");
-        if (bed?.tiles?.length) {
-            const tx = bed.tiles.reduce((s, t) => s + t.x, 0) / bed.tiles.length;
-            const ty = bed.tiles.reduce((s, t) => s + t.y, 0) / bed.tiles.length;
-            this.player.x = tx * TILE_SIZE;
-            this.player.y = (ty + 1) * TILE_SIZE;
-        } else {
-            this.player.x = (guest.map.width / 2) * TILE_SIZE;
-            this.player.y = 5 * TILE_SIZE;
-        }
-        this.player.facing = "down";
-
-        const baroness = this.getNPCById("baroness");
-        if (baroness) {
-            const home = this.getRoomContainingNPC("baroness");
-            if (home && !this.baronessCutsceneHome) {
-                this.baronessCutsceneHome = { roomId: home.id, x: baroness.x, y: baroness.y };
-            }
-            this.moveNPCToRoom(
-                baroness,
-                guest,
-                this.player.x + this.player.width + TILE_SIZE,
-                this.player.y
-            );
-        }
-
-        this.currentRoom = guest;
-        this.syncRoomAmbience();
-        this.roomTitleBanner = createRoomTitleBanner(this.getRoomDisplayTitle("guest_room_a"));
-    }
-
-    private startBaronessExitWalk(): void {
-        const baroness = this.getNPCById("baroness");
-        const guest = this.rooms.guest_room_a;
-        if (!baroness || !guest) return;
-
-        const exit = guest.exits.find((e) => e.targetRoom === "landing") ?? guest.exits[0];
-        const toX = exit
-            ? (typeof exit.x === "number" ? exit.x : guest.map.width / 2) * TILE_SIZE
-            : (guest.map.width / 2) * TILE_SIZE;
-        const toY = exit
-            ? (typeof exit.y === "number" ? exit.y : guest.map.height - 1) * TILE_SIZE
-            : (guest.map.height - 2) * TILE_SIZE;
-        this.diningFire.beginBaronessExit(baroness.x, baroness.y, toX, toY);
-    }
-
-    private restoreBaronessAfterCutscene(): void {
-        const baroness = this.getNPCById("baroness");
-        const home = this.baronessCutsceneHome;
-        this.baronessCutsceneHome = null;
-        if (!baroness || !home) return;
-        const room = this.rooms[home.roomId];
-        if (!room) return;
-        this.moveNPCToRoom(baroness, room, home.x, home.y);
-    }
-
-    private finishDiningFireDrag(): void {
-        const murderer = this.getMurderer();
-        if (murderer) {
-            murderer.clearCutscenePose();
-            this.ledgerScare.markComplete();
-            this.hideCookAfterDiningScare(murderer);
-        }
-        this.diningFireResolved = true;
-        this.syncRoomAmbience();
-    }
-
-    private completeDiningFireCutscene(): void {
-        this.player.cutsceneFall = 0;
-        this.player.isMoving = false;
-        this.diningFire.reset();
-        this.dialog.clear();
-        this.state = "playing";
-        this.restoreBaronessAfterCutscene();
-        this.autosave();
-    }
+    ];
 
     private openCutsceneDialog(text: string, speakerId: string): void {
         this.setDialogPages(text);
         const npcCfg = this.content.npcs[speakerId];
         talkSounds.startDialogue(
             inferVoiceGender(speakerId, npcCfg?.spriteName),
-            extractSpokenLine(text, npcCfg?.name ?? "Lady von Virtanen")
+            extractSpokenLine(text, npcCfg?.name ?? CASE_STAGE.fallbackSpeakerName)
         );
-    }
-
-    private updateDiningFireCutscene(dt: number): void {
-        const dialogPhase =
-            this.diningFire.phase === "aftermath_dialog" ||
-            this.diningFire.phase === "wake_dialog" ||
-            this.diningFire.phase === "wake_thought";
-        if (dialogPhase && (this.input.actionPressed())) {
-            if (this.dialog.nextPage()) return;
-            const result = this.diningFire.advanceDialog();
-            if (result === "continue") {
-                const line =
-                    this.diningFire.phase === "aftermath_dialog"
-                        ? this.diningFire.getAftermathLine()
-                        : this.diningFire.getWakeLine();
-                this.openCutsceneDialog(line, "baroness");
-                return;
-            }
-            talkSounds.stopDialogue();
-            this.dialog.clear();
-            if (this.diningFire.phase === "baroness_exit") {
-                this.startBaronessExitWalk();
-            } else if (this.diningFire.phase === "done" || !this.diningFire.active) {
-                this.completeDiningFireCutscene();
-            }
-            return;
-        }
-
-        const murderer = this.getMurderer();
-        const phase = this.diningFire.phase;
-
-        if (murderer && phase === "throw_into_fire") {
-            const pos = this.diningFire.throwPosition();
-            murderer.x = pos.x;
-            murderer.y = pos.y;
-            murderer.tickStun(dt);
-        }
-
-        if (murderer && (phase === "ignite" || phase === "panic_run")) {
-            murderer.clearStun();
-        }
-
-        if (murderer && phase === "panic_run" && this.currentRoom.id === "dining") {
-            const pos = this.diningFire.panicPosition();
-            const nx = pos.x - murderer.width / 2;
-            const ny = pos.y - murderer.height / 2;
-            murderer.animateWalk(dt, nx - murderer.x, ny - murderer.y);
-            murderer.x = nx;
-            murderer.y = ny;
-        }
-
-        // The burning figure spreads fire along its path and to furniture it passes
-        if (murderer && (phase === "ignite" || phase === "panic_run") && this.currentRoom.id === "dining") {
-            this.diningFire.spreadFire(murderer.x + murderer.width / 2, murderer.y + murderer.height, this.currentRoom);
-        }
-
-        if (phase === "player_retreat") {
-            const pos = this.diningFire.retreatPosition();
-            this.player.x = pos.x;
-            this.player.y = pos.y;
-            this.player.facing = this.diningFire.retreatFacing();
-            this.player.cutsceneFall = 0;
-            if (this.diningFire.retreatT < 1) {
-                this.player.advanceCutsceneWalk(dt);
-            } else {
-                this.player.isMoving = false;
-            }
-        }
-
-        if (phase === "player_collapse") {
-            this.player.isMoving = false;
-            this.player.cutsceneFall = this.diningFire.collapseT;
-        }
-
-        if (
-            murderer &&
-            (phase === "drag_setup" || phase === "aftermath_dialog" || phase === "drag_out")
-        ) {
-            this.player.cutsceneFall = 1;
-            this.player.isMoving = false;
-            if (phase === "drag_out") {
-                const p = this.diningFire.dragPlayerPosition();
-                const lead = this.diningFire.dragYttePosition(this.player.width);
-                const strain = this.diningFire.dragStrain();
-                const dir = this.diningFire.dragDirection();
-                const prevX = murderer.x;
-                const prevY = murderer.y;
-                this.player.x = p.x;
-                this.player.y = p.y;
-                // Shaking with effort mid-heave
-                const shake = strain > 0.55 ? (Math.floor(this.decorAnimTime * 30) % 2 === 0 ? 1 : -1) : 0;
-                murderer.x = lead.x + shake;
-                murderer.y = lead.y;
-                if (this.diningFire.isDragPulling()) {
-                    murderer.animateWalk(dt, lead.x - prevX, lead.y - prevY);
-                } else {
-                    // Catching his breath, he turns to grin out at us
-                    murderer.setFacing("down");
-                }
-                // Lean back against the dead weight
-                murderer.cutsceneTilt = -(dir.x >= 0 ? 1 : -1) * 0.16 * strain;
-            }
-        }
-
-        if (phase === "baroness_exit") {
-            const baroness = this.getNPCById("baroness");
-            if (baroness) {
-                const pos = this.diningFire.baronessExitPosition();
-                baroness.animateWalk(dt, pos.x - baroness.x, pos.y - baroness.y);
-                baroness.x = pos.x;
-                baroness.y = pos.y;
-            }
-        }
-
-        const prevPhase = this.diningFire.phase;
-        const tick = this.diningFire.tick(dt);
-
-        if (prevPhase === "ignite" && this.diningFire.phase === "panic_run") {
-            this.diningFire.beginPanic(this.currentRoom);
-        }
-
-        if (prevPhase === "panic_run" && this.diningFire.phase === "player_retreat") {
-            const [via, to] = diningTableRetreatWaypoints(
-                this.currentRoom,
-                this.player.x,
-                this.player.y,
-                this.player.width
-            );
-            this.diningFire.beginRetreat(
-                this.player.x,
-                this.player.y,
-                via.x,
-                via.y,
-                to.x,
-                to.y
-            );
-        }
-
-        if (tick.placeDrag) this.placeDiningFireDrag();
-        if (tick.hideCookAndFinishDrag) this.finishDiningFireDrag();
-        if (tick.placeWake) this.placeDiningFireWake();
-        if (tick.openPanicCry) {
-            scareSounds.playArgh();
-            this.openCutsceneDialog(DINING_FIRE_PANIC_LINE, this.getMurdererNpcId());
-        }
-        if (tick.clearPanicCry) {
-            talkSounds.stopDialogue();
-            this.dialog.clear();
-        }
-        if (tick.openAftermathDialog) {
-            this.openCutsceneDialog(this.diningFire.getAftermathLine(), "baroness");
-        }
-        if (tick.openWakeDialog) {
-            this.openCutsceneDialog(this.diningFire.getWakeLine(), "baroness");
-        }
-        if (tick.openWakeThought) {
-            this.setDialogPages(DINING_FIRE_WAKE_THOUGHT);
-        }
-        if (tick.finished) {
-            this.completeDiningFireCutscene();
-        }
-    }
-
-    /** Finale chase only: a stove within reach turns the shove into a boiling-pan splash. */
-    private stoveInReachForPanSplash(): Interactable | null {
-        if (!this.murdererChase.accusedMurderer || this.currentRoom.id !== "kitchen") return null;
-        // The whole stove corridor counts as beside a stove
-        return nearestKitchenStove(this.player, this.currentRoom, TILE_SIZE * 2.5);
-    }
-
-    /** Shoves the murderer away; returns tip direction for the fall animation. */
-    private shoveMurdererAway(murderer: NPC): number {
-        const px = this.player.x + this.player.width / 2;
-        const py = this.player.y + this.player.height / 2;
-        const mx = murderer.x + murderer.width / 2;
-        const my = murderer.y + murderer.height / 2;
-        let dx = mx - px;
-        let dy = my - py;
-        const len = Math.hypot(dx, dy) || 1;
-        dx /= len;
-        dy /= len;
-        // Full shove, or as far as the room allows (never into furniture or walls)
-        const map = this.currentRoom.map;
-        for (let shove = TILE_SIZE * 1.5; shove > 0; shove -= TILE_SIZE / 4) {
-            const x = murderer.x + dx * shove;
-            const y = murderer.y + dy * shove;
-            if (!murderer.wouldCollideAt(x, y, map)) {
-                murderer.x = x;
-                murderer.y = y;
-                break;
-            }
-        }
-        return dx >= 0 ? 1 : -1;
     }
 
     private resumeChaseAfterStun(npc: NPC): void {
-        if (this.murdererChase.accusedMurderer) {
-            this.murdererChase.startMurdererChase(npc);
-            return;
-        }
-        if (this.roomScares.some((s) => s.active)) {
-            npc.setChasing(true);
-            npc.setSwingingKnife(true);
-        }
-    }
-
-    private startVictorySequence(policeId: string): void {
-        huntTension.stop();
-        const police = this.getNPCById(policeId);
-        const murderer = this.getMurderer();
-        if (!police || !murderer) return;
-        murderer.setSwingingKnife(false);
-
-        this.victory.start(
-            police,
-            murderer,
-            this.currentRoom,
-            (npc, room, x, y) => this.moveNPCToRoom(npc, room, x, y),
-            this.getRoomContainingNPC(this.getMurdererNpcId())
-        );
-        this.state = "victory";
-        this.dialog.clear();
+        if (this.finale.resumeAfterStun(npc)) return;
+        this.scares.resumeAfterStun(npc);
     }
 
     isWaitingForVictoryInput(): boolean {
@@ -1921,7 +1122,7 @@ export class Game {
     getGameOverSceneInfo(): GameOverSceneInfo {
         return {
             playerSprite: this.player.getSpriteName(),
-            murdererSprite: this.getMurderer()?.getSpriteName() ?? "worker_man_grin",
+            murdererSprite: this.getMurderer()?.getSpriteName() ?? CASE_STAGE.unmaskedSprite,
             cause: this.gameOverCause
         };
     }
@@ -1932,7 +1133,7 @@ export class Game {
 
     /** Modes that own the whole frame: no menu, inventory or map keys. */
     private readonly exclusiveModes: Partial<Record<GameState, (dt: number) => void>> = {
-        victory: (dt) => this.updateVictory(dt),
+        victory: (dt) => this.victory.update(dt),
         moose_lick: (dt) => this.updateMooseLick(dt),
         armor_collapse: (dt) => this.updateArmorCollapse(dt),
         window_scare: (dt) => this.updateWindowScare(dt),
@@ -1944,15 +1145,15 @@ export class Game {
     private readonly pausableModes: Partial<Record<GameState, (dt: number) => void>> = {
         map: () => this.mapScreen.handleKeys((k) => this.input.wasPressed(k)),
         inventory: () => this.updateInventory(),
-        struggling: (dt) => this.updateStruggle(dt),
-        barring_door: (dt) => this.updateBarringDoor(dt),
-        fist_fight: (dt) => this.updateFistFight(dt),
-        pan_splash: (dt) => this.updatePanSplash(dt)
+        struggling: (dt) => this.struggle.update(dt),
+        barring_door: (dt) => this.finale.updateBarringDoor(dt),
+        fist_fight: (dt) => this.fistFight.update(dt),
+        pan_splash: (dt) => this.finale.updatePanSplash(dt)
     };
 
     update(dt: number) {
         this.decorAnimTime += dt;
-        if (this.state !== "pan_splash") this.panSplash.update(dt, this.player);
+        if (this.state !== "pan_splash") this.finale.tickEffects(dt);
         atticMice.update(dt, this.currentRoom.id);
         courtyardSeagull.update(dt, this.currentRoom.id);
         this.roomTitleBanner = tickRoomTitleBanner(this.roomTitleBanner, dt);
@@ -1992,14 +1193,6 @@ export class Game {
         }
     }
 
-    private updateVictory(dt: number): void {
-        const sceneBefore = this.victory.sceneTime;
-        this.victory.update(dt, () => this.getMurderer(), (id) => this.getNPCById(id));
-        for (const at of CUFF_CLICK_TIMES) {
-            if (sceneBefore < at && this.victory.sceneTime >= at) armorSounds.playCuffClick();
-        }
-    }
-
     private updateWindowScare(dt: number): void {
         const tick = this.ballroomEggs.updateScare(dt, this.player);
         if (tick.sting) ballroomSounds.playSting();
@@ -2034,9 +1227,9 @@ export class Game {
     private updateCutscene(dt: number): void {
         this.lockedDoorHintUntil = Math.max(0, this.lockedDoorHintUntil - dt);
         if (this.atticWindow.active) {
-            this.updateAtticWindowCutscene(dt);
+            this.atticWindow.update(dt);
         } else {
-            this.updateDiningFireCutscene(dt);
+            this.diningFire.update(dt);
         }
     }
 
@@ -2092,29 +1285,19 @@ export class Game {
 
     /** Free roam. Returns true when another mode took over the frame. */
     private updatePlaying(dt: number): boolean {
-        this.murdererStruggle.tick(dt);
+        this.struggle.meter.tick(dt);
         this.player.update(dt, this.input, this.currentRoom.map, this.currentRoom.npcs, this.currentRoom.interactables);
         this.roomTransitions.tickCooldown(dt);
 
-        if (this.tickMurdererChase(dt)) return true;
-        this.updateKitchenVault(dt);
+        if (this.finale.tickChase(dt)) return true;
+        this.finale.updateKitchenVault(dt);
 
-        for (const scare of this.roomScares) {
-            if (!scare.tick(dt).startChase) continue;
-            const murderer = this.getMurderer();
-            if (murderer) scare.beginChase(murderer);
-        }
+        this.scares.tick(dt);
 
-        const barInReach = this.doorBarricade.inReach(
-            this.currentRoom.id,
-            this.player.x + this.player.width / 2,
-            this.player.y + this.player.height / 2
-        );
-        const pryTick = this.doorBarricade.tick(dt, this.input.actionHeld(), barInReach);
-        if (pryTick === "removed") doorSounds.playBarLifted();
+        const bar = this.finale.updateBarricade(dt);
 
         // At the barred door the action key pries at the bar instead of interacting
-        if (this.input.actionPressed() && !barInReach && this.handleInteract()) return true;
+        if (this.input.actionPressed() && !bar.inReach && this.handleInteract()) return true;
         if (this.updateRoomNpcs(dt)) return true;
 
         this.handleRoomTransition();
@@ -2125,26 +1308,7 @@ export class Game {
             return true;
         }
 
-        this.updateLockedDoorFeedback(barInReach && pryTick === "idle");
-        return false;
-    }
-
-    /** Returns true when the murderer stopped to start a fist fight. */
-    private tickMurdererChase(dt: number): boolean {
-        const chaseTick = this.murdererChase.tick(dt);
-        const murderer = chaseTick.startChase || chaseTick.spawnInRoom ? this.getMurderer() : null;
-        if (!murderer) return false;
-        if (chaseTick.startChase) this.murdererChase.startMurdererChase(murderer);
-        if (chaseTick.spawnInRoom) {
-            murderer.clearStun();
-            this.murdererChase.spawnMurdererInRoom(murderer, this.currentRoom, this.rooms);
-            const brawlRoom = this.currentRoom.id in FIST_FIGHT_WON_TEXT;
-            if (brawlRoom && !this.fistFightsDone.has(this.currentRoom.id)) {
-                this.tauntIntoFistFight(murderer);
-                return true;
-            }
-            this.murdererChase.startMurdererChase(murderer);
-        }
+        this.updateLockedDoorFeedback(bar.idleAtBar);
         return false;
     }
 
@@ -2156,7 +1320,7 @@ export class Game {
             this.npcDialogs,
             this.content.npcs,
             // While Ytte hunts you nobody stops to chat — only the police can end it
-            this.murdererChase.accusedMurderer ? (npc) => this.isPolice(npc.id) : undefined
+            this.finale.loose ? (npc) => this.victory.isPolice(npc.id) : undefined
         );
 
         if (!result) {
@@ -2187,11 +1351,7 @@ export class Game {
         }
 
         // Either officer ends the chase instead of chatting
-        if (result.speakerId && this.isPolice(result.speakerId) && this.murdererChase.accusedMurderer) {
-            talkSounds.stopDialogue();
-            this.startVictorySequence(result.speakerId);
-            return true;
-        }
+        if (this.victory.tryArrest(result.speakerId, this.finale.loose)) return true;
 
         this.openDialog(result.description);
         if (result.interactionSound === "piano") pianoSounds.playChord();
@@ -2217,7 +1377,7 @@ export class Game {
     private updateRoomNpcs(dt: number): boolean {
         const playerCenterX = this.player.x + this.player.width / 2;
         const playerCenterY = this.player.y + this.player.height / 2;
-        const murdererLoose = this.murdererChase.accusedMurderer;
+        const murdererLoose = this.finale.loose;
         const murdererId = this.getMurdererNpcId();
         const { map, npcs } = this.currentRoom;
         if (npcs.some((npc) => npc.isChasing())) {
@@ -2226,10 +1386,10 @@ export class Game {
         const idleObstacles = [this.player, ...npcs];
         for (const npc of npcs) {
             // Bystanders wave in panic while the murderer hunts you; police keep their composure
-            npc.setPanicking(murdererLoose && npc.canPanic() && npc.id !== murdererId && !this.isPolice(npc.id));
+            npc.setPanicking(murdererLoose && npc.canPanic() && npc.id !== murdererId && !this.victory.isPolice(npc.id));
             npc.tickPanic(dt);
             // Ytte stays put while a scare or the finale has him on a script
-            const scripted = npc.id === murdererId && (murdererLoose || this.roomScares.some((s) => s.active));
+            const scripted = npc.id === murdererId && (murdererLoose || this.scares.active);
             if (
                 npc.canIdle() &&
                 !scripted &&
@@ -2247,8 +1407,8 @@ export class Game {
             }
             if (npc.isChasing()) {
                 npc.updateChase(dt, playerCenterX, playerCenterY, map, this.chaseField);
-                if (this.murdererStruggle.canCatch() && this.murdererChase.npcOverlapsPlayer(this.player, npc)) {
-                    this.beginStruggle(npc);
+                if (this.struggle.canCatch() && this.finale.chase.npcOverlapsPlayer(this.player, npc)) {
+                    this.struggle.begin(npc);
                     return true;
                 }
             }
@@ -2265,7 +1425,7 @@ export class Game {
             this.lockedDoorHintUntil = 0.5;
             this.lockedExitHint = `The ${this.getRoomDisplayTitle(lockedExit.targetRoom)} door is locked.`;
         }
-        if (this.isRoomLockedByScare() && this.playerNearRoomEdge()) {
+        if (this.scares.playerAtSealedEdge()) {
             this.lockedDoorHintUntil = 0.5;
             atLockedDoor = true;
         }
@@ -2322,15 +1482,11 @@ export class Game {
             this.advanceOrCloseDialog();
             return;
         }
-        if (this.murdererConfrontation.active) {
-            this.advanceMurdererConfrontation();
+        if (this.finale.confrontation.active) {
+            this.finale.advanceConfrontation();
             return;
         }
-        const monologue = this.roomScares.find((s) => s.monologueActive);
-        if (monologue) {
-            this.advanceRoomScareMonologue(monologue);
-            return;
-        }
+        if (this.scares.advanceMonologue()) return;
         this.advanceOrCloseDialog();
     }
 
@@ -2351,8 +1507,8 @@ export class Game {
             this.rooms,
             (exit) =>
                 this.secretPassages.some((p) => p.isExitBlocked(roomId, exit.targetRoom)) ||
-                this.isRoomLockedByScare() ||
-                this.doorBarricade.isBlocking(roomId, exit) ||
+                this.scares.locksCurrentRoom() ||
+                this.finale.isExitBarred(roomId, exit) ||
                 !isExitUnlocked(exit.requiresUnlock, unlocked)
         );
         if (transition) this.enterRoom(transition.nextRoom, transition.spawnX, transition.spawnY);
@@ -2372,7 +1528,7 @@ export class Game {
         // The dining fireplace stays cold after the fire
         fireplaceAmbience.syncForRoom(
             this.currentRoom,
-            !(this.currentRoom.id === "dining" && this.diningFireResolved)
+            !(this.currentRoom.id === DINING_FIRE_STAGE.roomId && this.diningFire.resolved)
         );
         gardenAmbience.syncForRoom(this.currentRoom);
         kitchenAmbience.syncForRoom(this.currentRoom);
@@ -2389,27 +1545,16 @@ export class Game {
     private isKillerHunting(): boolean {
         if (this.state === "victory" || this.state === "cutscene") return false;
         // Entire finale after accusation (head-start, chase, stun, struggle).
-        if (this.murdererChase.accusedMurderer) return true;
+        if (this.finale.loose) return true;
         // Room scares: hunting once monologue ends (chase imminent or active).
-        if (this.roomScares.some((s) => s.active && !s.monologueActive)) return true;
+        if (this.scares.hunting) return true;
         const murderer = this.getMurderer();
         return murderer?.isChasing() === true;
     }
 
     render(ctx: CanvasRenderingContext2D) {
         if (this.state === "fist_fight") {
-            drawFistFightScene(
-                ctx,
-                this.fistFight,
-                {
-                    playerSprite: this.player.getSpriteName(),
-                    murdererSprite: this.getMurderer()?.getSpriteName() ?? "worker_man_grin",
-                    setting: this.currentRoom.id === "dining" ? "dining" : "tunnel",
-                    fireLit: !this.diningFireResolved
-                },
-                this.decorAnimTime,
-                shouldShowTouchControls()
-            );
+            this.fistFight.render(ctx, this.decorAnimTime, !this.diningFire.resolved, shouldShowTouchControls());
             return;
         }
         if (this.state === "map") {
@@ -2448,97 +1593,27 @@ export class Game {
         ctx.save();
         ctx.translate(offset.x, offset.y);
 
-        const murdererForFire = this.getMurderer();
-        const ytteFireActors =
-            this.diningFire.ytteOnFire && murdererForFire
-                ? [
-                      {
-                          y: murdererForFire.y,
-                          height: murdererForFire.height,
-                          render: (c: CanvasRenderingContext2D) => {
-                              const box = murdererForFire.getSpriteBox();
-                              drawBurningFigure(c, box.x, box.y, box.w, box.h, this.decorAnimTime);
-                          }
-                      }
-                  ]
-                : [];
-        // Ytte's grip on the detective's arm (and huffs of breath) while he hauls him out
-        const dragPhase = this.diningFire.phase;
-        const dragGripActors =
-            this.diningFire.active &&
-            murdererForFire &&
-            (dragPhase === "aftermath_dialog" || dragPhase === "drag_out")
-                ? [
-                      {
-                          // Sorted just after the detective so the hand shows on the arm
-                          y: this.player.y + 1,
-                          height: this.player.height,
-                          render: (c: CanvasRenderingContext2D) =>
-                              drawDragGrip(
-                                  c,
-                                  murdererForFire.getSpriteBox(),
-                                  // Grip at the shoulders: the collapsed body lies head-east from the feet pivot
-                                  this.player.x + this.player.width / 2 + this.player.width * 0.85,
-                                  this.player.y + this.player.height * 1.02,
-                                  this.diningFire.dragDirection(),
-                                  dragPhase === "drag_out" ? this.diningFire.dragPauseT() : 0,
-                                  this.decorAnimTime
-                              )
-                      }
-                  ]
-                : [];
-        // Fires spread through the dining room, depth-sorted with the furniture they sit on
-        const spreadFireActors =
-            this.diningFire.active && this.currentRoom.id === "dining"
-                ? this.diningFire.fires.map((spot) => ({
-                      y: spot.sortY - 1,
-                      height: 1,
-                      render: (c: CanvasRenderingContext2D) => {
-                          const view = {
-                              x: spot.x,
-                              y: spot.y,
-                              size: this.diningFire.fireGrowth(spot),
-                              maxHeight: spot.maxHeight,
-                              seed: spot.seed
-                          };
-                          drawScorch(c, view);
-                          drawFireSpot(c, view, this.decorAnimTime, 1);
-                      }
-                  }))
-                : [];
-
-        const burn = this.diningBurnDamage();
-        const crateKey = this.crateKeyActor();
-        const doorBar =
-            this.doorBarricade.exit && this.doorBarricade.roomId === this.currentRoom.id
-                ? [
-                      doorBarActor(
-                          this.currentRoom,
-                          this.doorBarricade.exit,
-                          Math.max(this.doorBarricade.progress, this.barDoorAnim.slamShake),
-                          this.decorAnimTime
-                      )
-                  ]
-                : [];
+        const crateKey = this.clueSystem.hasClue(CASE_STAGE.cellarEvidenceClueId)
+            ? []
+            : crateKeyActors(this.currentRoom, CASE_STAGE.bloodCrateId, this.decorAnimTime);
 
         renderRoomScene(ctx, this.currentRoom, {
             getAnimTime: () => this.decorAnimTime,
             getMooseTilt: () => this.mooseLick.tiltAngle,
             wallOverlay: (c) => this.ballroomEggs.renderWindow(c, this.currentRoom),
             floorDecals: (c) => {
-                burn?.floor?.(c);
+                this.diningFire.drawFloor(c);
                 this.ballroomEggs.drawFloor(c, this.currentRoom);
             },
-            extraActors: [this.player, ...this.panSplash.worldActors(this.player), ...spreadFireActors, ...dragGripActors, ...(burn?.actors ?? []), ...crateKey, ...doorBar, ...this.carriedBarActors()],
+            extraActors: [this.player, ...this.finale.worldActors(), ...this.diningFire.worldActors(), ...crateKey],
             extraOverheadActors: [
                 ...atticMice.getActors(() => this.decorAnimTime),
                 ...courtyardSeagull.getActors(),
-                ...ytteFireActors,
+                ...this.diningFire.overheadActors(),
                 ...this.mooseTongueActors(),
-                ...this.panSplash.overheadActors(this.currentRoom.map.width * TILE_SIZE),
                 ...this.ballroomEggs.overheadActors(this.player),
                 ...this.panicBubbleActors(),
-                ...this.vaultShoutActors()
+                ...this.finale.overheadActors()
             ],
             skipClear: needsCentering
         });
@@ -2551,15 +1626,7 @@ export class Game {
 
         ctx.restore();
 
-        if (this.diningFire.active) {
-            drawDiningFireOverlay(
-                ctx,
-                this.diningFire.smokeAlpha,
-                this.diningFire.blackAlpha,
-                this.diningFire.flameIntensity,
-                this.decorAnimTime
-            );
-        }
+        this.diningFire.drawOverlay(ctx);
 
         const page = this.dialog.page;
         if (page) {
@@ -2604,8 +1671,8 @@ export class Game {
         drawAccusationBlink(
             ctx,
             Math.max(
-                this.murdererChase.redBlinkRemaining,
-                ...this.roomScares.map((s) => s.redBlinkRemaining)
+                this.finale.chase.redBlinkRemaining,
+                this.scares.redBlinkRemaining
             )
         );
 
@@ -2613,76 +1680,9 @@ export class Game {
             drawActionHint(ctx, shouldShowTouchControls() ? "The chandelier! Tap Interact to dodge!" : "The chandelier! Press E to dodge!");
         }
 
-        if (this.state === "struggling") {
-            const nearHearth =
-                this.ledgerScare.locksRoom(this.currentRoom.id) &&
-                playerNearFireplaceHazard(
-                    this.player,
-                    this.player.width,
-                    this.player.height,
-                    this.currentRoom
-                );
-            const nearWindow =
-                this.atticScare.locksRoom(this.currentRoom.id) &&
-                playerNearAtticWindow(this.player, this.player.width, this.player.height);
-            drawStruggleMeter(
-                ctx,
-                this.murdererStruggle.progress,
-                shouldShowTouchControls(),
-                nearHearth
-                    ? "Into the fire!"
-                    : nearWindow
-                      ? "Out the window!"
-                      : this.stoveInReachForPanSplash()
-                        ? STOVE_STRUGGLE_TITLE
-                        : "Push him off!"
-            );
-        }
+        if (this.state === "struggling") this.struggle.drawHud(ctx);
 
-        if (
-            this.state === "playing" &&
-            this.doorBarricade.inReach(
-                this.currentRoom.id,
-                this.player.x + this.player.width / 2,
-                this.player.y + this.player.height / 2
-            )
-        ) {
-            if (this.doorBarricade.progress > 0) {
-                drawStruggleMeter(
-                    ctx,
-                    this.doorBarricade.progress,
-                    shouldShowTouchControls(),
-                    "Lift the bar!",
-                    shouldShowTouchControls() ? "Keep holding Interact!" : "Keep holding E / Space!"
-                );
-            } else {
-                drawActionHint(
-                    ctx,
-                    shouldShowTouchControls()
-                        ? "Ytte barred the door! Hold Interact to lift the bar."
-                        : "Ytte barred the door! Hold E to lift the bar."
-                );
-            }
-        }
-
-        if (
-            this.state === "playing" &&
-            this.ledgerScare.locksRoom(this.currentRoom.id) &&
-            !this.ledgerScare.monologueActive
-        ) {
-            if (
-                playerNearFireplaceHazard(
-                    this.player,
-                    this.player.width,
-                    this.player.height,
-                    this.currentRoom
-                )
-            ) {
-                drawActionHint(ctx, HEARTH_SHOVE_HINT);
-            } else if (this.lockedDoorHintUntil > 0) {
-                drawActionHint(ctx, "The doors won't budge.");
-            }
-        }
+        if (this.state === "playing") this.finale.drawHud(ctx);
 
         if (this.state === "playing" && this.lockedExitHint && this.lockedDoorHintUntil > 0) {
             drawActionHint(ctx, this.lockedExitHint);
@@ -2690,20 +1690,8 @@ export class Game {
             this.lockedExitHint = null;
         }
 
-        if (
-            this.state === "playing" &&
-            this.atticScare.locksRoom(this.currentRoom.id) &&
-            !this.atticScare.monologueActive
-        ) {
-            if (playerNearAtticWindow(this.player, this.player.width, this.player.height)) {
-                drawActionHint(ctx, ATTIC_WINDOW_SHOVE_HINT);
-            } else if (this.lockedDoorHintUntil > 0) {
-                drawActionHint(ctx, "The door won't budge.");
-            }
-        }
+        if (this.state === "playing") this.scares.drawHud(ctx, this.lockedDoorHintUntil > 0);
 
-        if (this.victory.active) {
-            drawVictoryOverlay(ctx, this.victory.timer, this.victory.sceneTime);
-        }
+        this.victory.drawOverlay(ctx);
     }
 }

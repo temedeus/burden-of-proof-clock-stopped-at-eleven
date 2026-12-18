@@ -62,21 +62,7 @@ flowchart TB
 
 ## Directory guide
 
-| Path | Role |
-|------|------|
-| [`packages/content-schema/`](packages/content-schema/) | Shared types, placement math, validation |
-| [`src/data/`](src/data/) | Rooms, NPCs, furniture, clues, stories (authoritative content) |
-| [`src/content/`](src/content/) | Loaders (`loadCatalog`, `loadGameContent`), story application |
-| [`src/engine/`](src/engine/) | App shell: `Loop`, `Menu`, `IntroScreen`, `Input`, `Game`, `SaveGame`, `Settings` |
-| [`src/world/`](src/world/) | `Room`, `TileMap`, room factory (`Rooms.ts`), NPC spawn |
-| [`src/entities/`](src/entities/) | `Player`, `NPC` |
-| [`src/systems/`](src/systems/) | Clue, dialog, interaction, room transitions, chase, victory, attic mice |
-| [`src/puzzles/`](src/puzzles/) | Study/cellar secret puzzles, confirm/unlock registry |
-| [`src/render/`](src/render/) | `roomScene`, tile drawing, HUD overlays |
-| [`src/assets/`](src/assets/) | `SpriteLoader`, `SpriteMap`, procedural generators |
-| [`src/assets/procedural/`](src/assets/procedural/) | Procedural sprite generators (see dual-path below) |
-| [`src/audio/`](src/audio/) | Footsteps, ambience, talk/clue SFX |
-| [`src/editor/`](src/editor/) | Level/case editor (separate Vite entry) |
+See the directory map in [`AGENTS.md`](AGENTS.md#directory-map).
 
 ## Rendering model
 

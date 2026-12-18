@@ -25,37 +25,16 @@ For sprites needing animation, wall-side detection, or draw-time state.
 3. Wire the draw call in [`src/render/roomScene.ts`](../../render/roomScene.ts).
 4. Add furniture entry and place in room JSON.
 
-**Current custom-draw modules:**
+`oil_lamp` is in `sprites.ts` but drawn at runtime, not baked in `registry.ts`. To list every runtime-drawn module, check the `../assets/procedural/` imports at the top of `roomScene.ts`.
 
-| Module | Used for |
-|--------|----------|
-| `fireplace.ts` | Animated fireplace |
-| `kitchen_stove.ts` | Animated kitchen stoves (pans + steam) |
-| `fountain.ts` | Animated fountain |
-| `oil_lamp.ts` | Wall-mounted lamps with flicker |
-| `wall_align.ts` | Wall-side bounds for mounted decor |
-| `attic_mouse.ts` | Attic mice (via `AtticMiceController`) |
-| `seagull.ts` | Courtyard seagull (via `CourtyardSeagullController`) |
-| `animals.ts` | Horses (animated stable booths) |
-| `ballroom_windows.ts` | Ballroom clerestory windows (dancing_room): daytime sky, glazing, drapes, pilasters with pier mirrors, dado |
+### Finding a sprite's module
 
-`oil_lamp` is in `sprites.ts` but drawn at runtime, not baked in `registry.ts`.
+Search for the sprite name in `registry.ts` or `sprites.ts`. Things that aren't obvious:
 
-**Registry-baked modules:**
-
-| Module | Used for |
-|--------|----------|
-| `pond.ts` | Garden pond (baked via `POND_SPRITES` in `registry.ts`) |
-| `ballroom.ts` | Ballroom: oak parquet floor (4 position variants via `ballroomFloorSpriteName`) + wall tiles, inlaid border, marquetry medallion, daylight/AO lighting layer, chandeliers (overhead), palms, harp, settee, gueridons, side-view chairs |
-| `hoodedFigure.ts` | Masked murderer (hooded cloak + porcelain mask), 4 facings × walk frames; knife in `src/render/knifeDraw.ts` (also used by unmasked Ytte), fire effects in `src/render/fireEffects.ts` |
-| `armorStand.ts` | Suit of armour with halberd (32×48 mirrored template, baked via `furniture.ts`; runtime shake/collapse heap for the easter egg, state in `world/armorCollapse.ts`) |
-| `stuffed_moose.ts` | Study moose trophy (32×48 pixel template, baked via `furniture.ts`; runtime tilted head + tongue for the lick easter egg, `systems/MooseLickGag.ts`) |
-| `furnitureInterior.ts` | Redrawn interior pieces (shelves, tables, carpet, cabinet, chest, hall clock, barrel, rack) |
-| `furnitureBedBath.ts` | Bathroom (tub, toilet, boiler), master bedroom (four-poster, vanity, nightstand), guest + maid beds, and the shared `drawRug` |
-| `furnitureOutdoor.ts` | Redrawn garden/courtyard pieces (oak, bush, pond, stable) |
-| `staircase.ts` | Staircase variants (manor/attic/stone, up/down); `roomScene.ts` picks one from wall side + floor tile |
-| `doors.ts` | Exit doors drawn at 1x by `drawDoorSprites` (`roomScene.ts`): closed doors on north walls, open doorways on south/side walls; the carved wall is refilled from the neighbouring wall first |
-| `furnitureKit.ts` | Shared helpers: wood/stone/iron ramps, panels, tabletops, legs, book rows, floor shadows, `line`, `ellipse` |
+- `furnitureKit.ts` has shared helpers (wood/stone/iron ramps, panels, legs, shadows, `line`, `ellipse`). Use these before writing new ones.
+- `doors.ts` and `staircase.ts` sprites are chosen by `roomScene.ts` based on the wall side and floor tile, not by room JSON.
+- `armorStand.ts` and `stuffed_moose.ts` are baked, but they also have runtime poses for easter eggs (state in `world/armorCollapse.ts` and `systems/MooseLickGag.ts`).
+- `hoodedFigure.ts` is the masked murderer. The knife is drawn in `src/render/knifeDraw.ts` and fire in `src/render/fireEffects.ts`.
 
 ## Conventions
 

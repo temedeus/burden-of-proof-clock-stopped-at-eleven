@@ -73,6 +73,20 @@ Canvas 2D with y-sorted `DepthActor`s — **not a scene graph**. Draw passes liv
 
 Procedural art has two paths: registry-baked sprites (`registry.ts`) and runtime custom draw (`fireplace`, `fountain`, `oil_lamp`, etc.). See `src/assets/procedural/AGENTS.md`.
 
+## New gameplay event (gag, cutscene, minigame)
+
+Follow the shape of `MooseLickGag` / `KitchenPanSplash`:
+
+1. Put the logic in a class in `src/systems/` that takes `dt` and returns plain results (e.g. `{ sting, dialog }`) — no audio, no `Game` reference. Add a `*.test.ts` beside it.
+2. In `Game.ts`: add a `GameState` value and register its update in `exclusiveModes` (owns the frame) or `pausableModes` (Esc still works). Play sounds from `Game` based on the returned results.
+3. Return `DepthActor`s from the system or a `src/render/` helper and spread them into `Game.render`; don't build actors inline.
+   - Bigger set pieces get a director in `src/engine/` that talks to `Game` through a small host interface. Start from `AtticWindowDirector.ts` (smallest). Others: `DiningFireDirector`, `FistFightDirector`, `RoomScareDirector`, `StruggleDirector`, `FinaleChaseDirector`, `VictoryDirector`.
+   - A new way to win the struggle (like "Into the fire!") is one `StruggleFinisher` entry in `Game.struggleFinishers`.
+4. If it must survive a reload, add a flag to `GameSaveV1` (`SaveGame.ts`) and to `snapshotSave` / `applySave`.
+5. Clue-triggered scenes also need an id in `SCRIPTED_SCENE_IDS` and a `sceneTriggers` entry — see `ARCHITECTURE.md`.
+
+**Case-specific set pieces:** `src/engine/caseStage.ts` (`CASE_STAGE`) and `DiningFireDirector.ts` (`DINING_FIRE_STAGE`) hold the room, NPC, clue and sprite ids the hand-built scenes rely on. Replacing `active.json` with another case means checking those ids still exist.
+
 ## Do not
 
 - Edit `GAME_REFERENCE.md` expecting runtime changes — it is a derived summary; edit JSON instead.

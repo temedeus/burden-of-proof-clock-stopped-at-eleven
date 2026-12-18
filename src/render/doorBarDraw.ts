@@ -2,6 +2,9 @@ import { SIDE_OPENING_HEIGHT } from "../assets/procedural/doors";
 import { TILE_SIZE } from "../world/constants";
 import type { DoorExit, Room } from "../world/Room";
 import type { DepthActor } from "./roomScene";
+import type { NPC } from "../entities/NPC";
+import type { DoorBarricade } from "../systems/DoorBarricade";
+import type { BarDoorAnimation } from "../systems/BarDoorAnimation";
 
 const WOOD = "#6e4526";
 const WOOD_LIGHT = "#946036";
@@ -117,4 +120,34 @@ export function doorBarActor(room: Room, exit: DoorExit, shake: number, time: nu
                 ? drawVerticalBar(ctx, r.x, r.y + jitter, r.h)
                 : drawHorizontalBar(ctx, r.x + jitter, r.y, r.w)
     };
+}
+
+/**
+ * The finale's door bar: resting across its door (rattling as it is pried),
+ * or in the murderer's hands while he carries it into place.
+ */
+export function barricadeActors(
+    room: Room,
+    barricade: DoorBarricade,
+    anim: BarDoorAnimation,
+    murderer: NPC | null,
+    time: number
+): DepthActor[] {
+    const actors: DepthActor[] = [];
+    if (barricade.exit && barricade.roomId === room.id) {
+        actors.push(doorBarActor(room, barricade.exit, Math.max(barricade.progress, anim.slamShake), time));
+    }
+    const exit = anim.exit;
+    if (anim.carrying && exit && murderer && anim.roomId === room.id) {
+        const box = murderer.getSpriteBox();
+        const handX = box.x + box.w / 2;
+        const handY = box.y + box.h * anim.carryHeight;
+        const slot = doorBarCenter(room, exit);
+        const t = anim.dropT;
+        const x = handX + (slot.x - handX) * t;
+        const y = handY + (slot.y - handY) * t;
+        // Sorted over Ytte's sprite: it is in his hands
+        actors.push(carriedDoorBarActor(room, exit, x, y, t, murderer.y + murderer.height + 1));
+    }
+    return actors;
 }

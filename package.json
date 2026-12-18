@@ -1,8 +1,8 @@
 {
   "name": "clock-stopped-at-eleven",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Pixel-art Canvas 2D murder mystery",
+  "private": true,
   "scripts": {
     "dev": "vite",
     "dev:editor": "vite --open /editor.html",
